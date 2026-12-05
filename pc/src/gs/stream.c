@@ -708,7 +708,7 @@ void stream_exec(Frame* f)
     gs_tex_epoch = 0;
     f->nep = 0;
     te.dirty = te.hard = 0; te_key();
-    hdpack_frame(f->fade);
+    hdpack_frame(f->fade, (int)(f->scene >> 32));   /* (pc_frame_view: stage << 8 | room) */
     gs_post_frame(f->menu);
     gs_light_sets(f->lset, f->nlset);
     gs_fog_sets(f->fset, f->nfset, f->fx);
