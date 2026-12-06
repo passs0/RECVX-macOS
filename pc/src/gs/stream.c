@@ -55,6 +55,7 @@ struct Frame {
     TpsHud hud;                              /* the HUD as of this frame (stream_hud) */
     int fade;                                /* pc_frame_fade: the picture shows through a screen fade */
     int menu;                                /* pc_frame_menu: a menu task runs (no bloom) */
+    int covered;                             /* pc_frame_covered: an opaque black fade hides the frame (not hashed) */
     float* lset; size_t nlset, clset;        /* per-pixel lighting: light sets, STREAM_LSET floats each */
     float* fset; size_t nfset, cfset;        /* Enhanced fog: fog sets, STREAM_FSET floats each */
     float fx[STREAM_FX];                     /* ... and the frame's projection and lights */
@@ -465,11 +466,12 @@ static void hash_frame(const Frame* f)
 static uint64_t blocked_ns, downloads;   /* (stream_take_blocked) */
 static void submit(int partial)
 {
-    extern int pc_frame_fade(void);
+    extern int pc_frame_fade(void), pc_frame_covered(void);
     static int hash_on = -1;
     Frame* f = recording();
     f->partial = partial;
     f->fade = pc_frame_fade();
+    f->covered = !partial && pc_frame_covered();   /* (the fade is drawn last in the frame) */
     if (hash_on < 0) {
         const char* p = SDL_getenv("RECVX_STREAM_HASH");
         hash_on = p && *p && (hash_out = fopen(p, "w")) != NULL;
@@ -708,7 +710,7 @@ void stream_exec(Frame* f)
     gs_tex_epoch = 0;
     f->nep = 0;
     te.dirty = te.hard = 0; te_key();
-    hdpack_frame(f->fade, (int)(f->scene >> 32));   /* (pc_frame_view: stage << 8 | room) */
+    hdpack_frame(f->fade, f->covered, (int)(f->scene >> 32));   /* (pc_frame_view: stage << 8 | room) */
     gs_post_frame(f->menu);
     gs_light_sets(f->lset, f->nlset);
     gs_fog_sets(f->fset, f->nfset, f->fx);
