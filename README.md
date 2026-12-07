@@ -37,7 +37,7 @@ cd recvx-enhanced-port
 Or build from the command line:
 
 ```zsh
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_C_FLAGS="-Osize" -DCMAKE_CXX_FLAGS="-Osize" -DCMAKE_EXE_LINKER_FLAGS="-Xlinker -dead_strip"
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel
 cmake --build build --target recvx
 strip -rSTx build/pc/recvx
 ./build/pc/recvx /path/to/SLUS-20184.iso

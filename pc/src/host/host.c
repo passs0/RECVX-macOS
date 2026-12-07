@@ -338,6 +338,16 @@ static void home_dir(void)
     const char* base;
     if (save_given || SDL_GetPathInfo("save", NULL)) return;
     if (!(base = SDL_GetBasePath())) return;
+#ifdef __APPLE__
+    if (SDL_strstr(base, ".app/Contents/MacOS/")) {
+        char* pref = SDL_GetPrefPath(NULL, "RECVX");
+        if (pref) {
+            pc_chdir(pref);
+            SDL_free(pref);
+            return;
+        }
+    }
+#endif
     pc_chdir(base);
 }
 
@@ -418,7 +428,7 @@ static void pick_iso(void)
    stay below ours. RECVX_THREAD_PRIO=0: off */
 static void host_thread_priority(void)
 {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
     const char* e = SDL_getenv("RECVX_THREAD_PRIO");
     if (e && !SDL_atoi(e)) return;
     if (!SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_HIGH) && g_config.log_level > 1) host_log("thread priority: %s\n", SDL_GetError());
@@ -462,6 +472,13 @@ int main(int argc, char** argv)
        90/120 Hz display gets one in-between image a game frame (each a replay of the frame's draws), not three */
     g_config.dyn_res = 1;
     g_config.fps_limit = 2;
+#endif
+#ifdef __APPLE__
+    /* macOS defaults: 4x internal resolution, SMAA, debanding, and modern twin-stick TPS gamepad controls */
+    g_config.scale = 4;
+    g_config.anti_aliasing = 2;
+    g_config.dithering = 2;
+    g_tps.pad_modern = 1;
 #endif
     menu_defaults_capture();   /* the settings' defaults, before the command line and recvx.ini (the new menu's Default) */
 #ifdef __ANDROID__
@@ -571,7 +588,11 @@ int main(int argc, char** argv)
     if (gs_gl_debug_wanted()) SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);   /* (gs_gl.c gl_debug_setup) */
 #endif
     g_window = SDL_CreateWindow("Resident Evil Code: Veronica X", g_config.window_w, g_config.window_h,
-                                SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
+                                SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN
+#ifdef __APPLE__
+                                | SDL_WINDOW_HIGH_PIXEL_DENSITY
+#endif
+                                );
     if (!g_window) host_fatal("Cannot open the game window: %s", SDL_GetError());
     settings_display_modes();
     settings_apply_display();   /* hidden: fullscreen (and its mode) are taken when it is shown */

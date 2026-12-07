@@ -9,7 +9,7 @@ struct RecvxBuilderApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(model: model)
-                .frame(minWidth: 520, minHeight: 540)
+                .frame(minWidth: 540, minHeight: 650)
         }
         .windowResizability(.contentSize)
     }
@@ -19,7 +19,7 @@ struct ContentView: View {
     @ObservedObject var model: BuilderModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("RECVX macOS Builder")
                     .font(.title2.bold())
@@ -46,22 +46,65 @@ struct ContentView: View {
                 .padding(6)
             }
 
-            GroupBox("Game Disc Image (Optional)") {
+            GroupBox("Game & Output") {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(model.isoPath.isEmpty ? "Pick SLUS-20184 .iso now, or choose on first launch" : model.isoPath)
+                        Text("Disc ISO:")
+                            .frame(width: 72, alignment: .leading)
+                        Text(model.isoPath.isEmpty ? "Optional — pick SLUS-20184 .iso or choose on launch" : model.isoPath)
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .foregroundStyle(model.isoPath.isEmpty ? .secondary : .primary)
                         Spacer()
-                        Button("Choose ISO…") {
-                            model.pickISO()
-                        }
-                        .disabled(model.isBusy)
+                        Button("Choose ISO…") { model.pickISO() }
+                            .disabled(model.isBusy)
                     }
-                    Toggle("Clean temporary build files after packaging", isOn: $model.cleanAfterBuild)
-                        .disabled(model.isBusy)
+                    HStack {
+                        Text("Install to:")
+                            .frame(width: 72, alignment: .leading)
+                        Text(model.outputDir)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer()
+                        Button("Choose Folder…") { model.pickOutputDir() }
+                            .disabled(model.isBusy)
+                    }
                 }
+                .padding(6)
+            }
+
+            GroupBox("Graphics & Controls (First-Start Defaults)") {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Picker("Resolution", selection: $model.resScale) {
+                            Text("Auto").tag(0)
+                            Text("2x").tag(2)
+                            Text("4x").tag(4)
+                            Text("6x").tag(6)
+                            Text("8x").tag(8)
+                        }
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: 220)
+
+                        Spacer()
+
+                        Picker("Anti-Aliasing", selection: $model.antiAliasing) {
+                            Text("SMAA").tag(2)
+                            Text("FXAA").tag(1)
+                            Text("Off").tag(0)
+                        }
+                        .pickerStyle(.menu)
+                        .frame(maxWidth: 220)
+                    }
+
+                    HStack(spacing: 20) {
+                        Toggle("Modern Controls", isOn: $model.modernControls)
+                        Toggle("Fullscreen (Game Mode)", isOn: $model.startFullscreen)
+                    }
+
+                    Toggle("Clean temporary build files after packaging", isOn: $model.cleanAfterBuild)
+                }
+                .disabled(model.isBusy)
                 .padding(6)
             }
 
@@ -97,7 +140,7 @@ struct ContentView: View {
                             .textSelection(.enabled)
                             .id("logBottom")
                     }
-                    .frame(height: 200)
+                    .frame(height: 165)
                     .onChange(of: model.logText) { _, _ in
                         proxy.scrollTo("logBottom", anchor: .bottom)
                     }
@@ -138,7 +181,12 @@ final class BuilderModel: ObservableObject {
     @Published var isBusy = false
     @Published var appReady = false
     @Published var cleanAfterBuild = true
+    @Published var resScale = 4
+    @Published var antiAliasing = 2
+    @Published var modernControls = true
+    @Published var startFullscreen = true
     @Published var isoPath = ""
+    @Published var outputDir = "/Applications"
     @Published var statusText = ""
     @Published var logText = ""
 
@@ -155,7 +203,7 @@ final class BuilderModel: ObservableObject {
     }
 
     private var appBundleURL: URL {
-        URL(fileURLWithPath: repoRoot).appendingPathComponent("build-macos/Code Veronica X.app")
+        URL(fileURLWithPath: outputDir).appendingPathComponent("Code Veronica X.app")
     }
 
     private var buildPathEnv: String {
@@ -181,6 +229,18 @@ final class BuilderModel: ObservableObject {
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url {
             isoPath = url.path
+        }
+    }
+
+    func pickOutputDir() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose Output Folder for Code Veronica X.app"
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        if panel.runModal() == .OK, let url = panel.url {
+            outputDir = url.path
+            refreshChecks()
         }
     }
 
@@ -218,8 +278,7 @@ final class BuilderModel: ObservableObject {
 
             appendLog("==> Configuring CMake (MinSizeRel)...\n")
             let cfgOk = await runShell(
-                "cmake -B build-mac -G Ninja -DRECVX_64BIT=ON -DCMAKE_BUILD_TYPE=MinSizeRel " +
-                "-DCMAKE_C_FLAGS='-Osize' -DCMAKE_CXX_FLAGS='-Osize' -DCMAKE_EXE_LINKER_FLAGS='-Xlinker -dead_strip'"
+                "cmake -B build-mac -G Ninja -DRECVX_64BIT=ON -DCMAKE_BUILD_TYPE=MinSizeRel"
             )
             if !cfgOk {
                 finishBuild(success: false, message: "Configure failed")
@@ -233,26 +292,22 @@ final class BuilderModel: ObservableObject {
                 return
             }
 
-            appendLog("==> Packaging Code Veronica X.app...\n")
+            appendLog("==> Packaging \(appBundleURL.path)...\n")
             let pkgOk = packageAppBundle()
-            if pkgOk && cleanAfterBuild {
-                appendLog("==> Cleaning temporary build-mac directory...\n")
-                let buildDir = URL(fileURLWithPath: repoRoot).appendingPathComponent("build-mac")
-                try? FileManager.default.removeItem(at: buildDir)
+            if pkgOk {
+                writeInitialConfig()
+                if cleanAfterBuild {
+                    appendLog("==> Cleaning temporary build-mac directory...\n")
+                    let buildDir = URL(fileURLWithPath: repoRoot).appendingPathComponent("build-mac")
+                    try? FileManager.default.removeItem(at: buildDir)
+                }
             }
             finishBuild(success: pkgOk, message: pkgOk ? "Build complete" : "Packaging failed")
         }
     }
 
     func launchGame() {
-        let bin = appBundleURL.appendingPathComponent("Contents/MacOS/recvx").path
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: bin)
-        process.currentDirectoryURL = appBundleURL.deletingLastPathComponent()
-        if !isoPath.isEmpty {
-            process.arguments = [isoPath]
-        }
-        try? process.run()
+        NSWorkspace.shared.openApplication(at: appBundleURL, configuration: NSWorkspace.OpenConfiguration())
     }
 
     func revealApp() {
@@ -331,6 +386,29 @@ final class BuilderModel: ObservableObject {
         try? signProc.run()
         signProc.waitUntilExit()
         return true
+    }
+
+    private func writeInitialConfig() {
+        let fm = FileManager.default
+        let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let saveDir = appSupport.appendingPathComponent("RECVX/save")
+        let iniURL = saveDir.appendingPathComponent("recvx.ini")
+        guard !fm.fileExists(atPath: iniURL.path) else { return }
+
+        try? fm.createDirectory(at: saveDir, withIntermediateDirectories: true)
+        var lines: [String] = [
+            "scale = \(resScale)",
+            "anti_aliasing = \(antiAliasing)",
+            "dithering = 2",
+            "interpolate = 1",
+            "fullscreen = \(startFullscreen ? 1 : 0)",
+            "fixed_cam_controls = \(modernControls ? 2 : 0)",
+            "tps_pad_controls = \(modernControls ? 1 : 0)"
+        ]
+        if !isoPath.isEmpty {
+            lines.append("iso = \(isoPath)")
+        }
+        try? (lines.joined(separator: "\n") + "\n").write(to: iniURL, atomically: true, encoding: .utf8)
     }
 
     private func readProjectVersion() -> String {

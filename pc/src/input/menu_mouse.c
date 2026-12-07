@@ -91,9 +91,29 @@ static int scripted(void)
 void menu_mouse_update(void* window, int overlay_open)
 {
     static int shown = -1;
+#ifdef __APPLE__
+    static float last_mx = -1.0f, last_my = -1.0f;
+    static Uint64 last_move_ms = 0;
+#endif
     /* unfocused (alt-tab): always show the cursor over the window */
     int focused = (SDL_GetWindowFlags((SDL_Window*)window) & SDL_WINDOW_INPUT_FOCUS) != 0;
     int show = !focused || !menu_mouse_on() || overlay_open || menu_mouse_cursor();
+#ifdef __APPLE__
+    if (focused && !overlay_open && !menu_mouse_cursor()) {
+        float mx = 0.0f, my = 0.0f;
+        SDL_GetMouseState(&mx, &my);
+        Uint64 now = SDL_GetTicks();
+        if (mx != last_mx || my != last_my || last_move_ms == 0) {
+            last_mx = mx;
+            last_my = my;
+            last_move_ms = now;
+        } else if (now - last_move_ms >= 2000) {
+            show = 0;
+        }
+    } else {
+        last_move_ms = SDL_GetTicks();
+    }
+#endif
     if (!scripted() && menu_mouse_cursor() && !overlay_open) {
         float x, y, d = SDL_GetWindowPixelDensity((SDL_Window*)window);
         SDL_MouseButtonFlags b = SDL_GetMouseState(&x, &y);
