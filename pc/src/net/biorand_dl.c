@@ -10,6 +10,9 @@
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 #endif
 
 void host_log(const char* fmt, ...);
@@ -122,6 +125,9 @@ int brdl_exe_path(char* out, int cap)
     wchar_t w[1024];
     DWORD n = GetModuleFileNameW(NULL, w, 1024);
     return n && n < 1024 && WideCharToMultiByte(CP_UTF8, 0, w, -1, out, cap, NULL, NULL) > 0;
+#elif defined(__APPLE__)
+    uint32_t sz = (uint32_t)cap;
+    return _NSGetExecutablePath(out, &sz) == 0;
 #else
     ssize_t n = readlink("/proc/self/exe", out, (size_t)cap - 1);
     if (n <= 0 || n >= cap - 1) return 0;

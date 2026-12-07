@@ -129,7 +129,11 @@ int net_open(int port)
 #else
     {   /* the kernel's receive time of every datagram (net_rx_us) */
         int on = 1;
+#ifdef __APPLE__
+        setsockopt(sock, SOL_SOCKET, SO_TIMESTAMP, &on, sizeof(on));
+#else
         setsockopt(sock, SOL_SOCKET, SO_TIMESTAMPNS, &on, sizeof(on));
+#endif
         rx_first = 1;
     }
 #endif
@@ -410,6 +414,20 @@ int net_recv(NetAddr* from, void* buf, int cap)
         if (n < 0) return -1;   /* EWOULDBLOCK */
         rx_us = net_us();
         rx_exact = 0;
+#ifdef __APPLE__
+        {
+            struct timeval tv = { 0 };
+            for (c = CMSG_FIRSTHDR(&mh); c; c = CMSG_NXTHDR(&mh, c))
+                if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_TIMESTAMP) memcpy(&tv, CMSG_DATA(c), sizeof(tv));
+            if (tv.tv_sec && !rx_first) {
+                struct timespec now;
+                int64_t ago;
+                clock_gettime(CLOCK_REALTIME, &now);
+                ago = ((int64_t)now.tv_sec - tv.tv_sec) * 1000000 + ((int64_t)now.tv_nsec / 1000 - tv.tv_usec);
+                if ((rx_exact = ago >= 0 && ago < 60000000)) rx_us -= (uint64_t)ago;
+            }
+        }
+#else
         for (c = CMSG_FIRSTHDR(&mh); c; c = CMSG_NXTHDR(&mh, c))
             if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_TIMESTAMPNS) memcpy(&ts, CMSG_DATA(c), sizeof(ts));
         /* (the first datagram after timestamping is switched on can come stamped when it is read: Linux turns the
@@ -421,6 +439,7 @@ int net_recv(NetAddr* from, void* buf, int cap)
             ago = ((int64_t)now.tv_sec - ts.tv_sec) * 1000000 + (now.tv_nsec - ts.tv_nsec) / 1000;
             if ((rx_exact = ago >= 0 && ago < 60000000)) rx_us -= (uint64_t)ago;   /* (a slow frame waits seconds; else the clock was set: when it was read) */
         }
+#endif
         rx_first = 0;
     }
 #endif

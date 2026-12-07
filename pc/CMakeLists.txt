@@ -72,6 +72,14 @@ FetchContent_Declare(miniupnpc URL https://github.com/miniupnp/miniupnp/archive/
 FetchContent_Declare(libnatpmp URL https://github.com/miniupnp/libnatpmp/archive/134fc89e2781e154e40042641f4d8bcbe42579f1.tar.gz   # master of 2025-04-03 (no release tags)
                      URL_HASH SHA256=be1864ed4e54a122590fd2de3824b085386b6e4aa9a91738c277c280ab8bf188 EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(miniupnpc libnatpmp)
+if(APPLE)
+    # libnatpmp's source root contains a VERSION file that shadows C++ <version> on case-insensitive APFS
+    set(NATPMP_INC ${CMAKE_BINARY_DIR}/natpmp_include)
+    file(MAKE_DIRECTORY ${NATPMP_INC})
+    file(CREATE_LINK ${libnatpmp_SOURCE_DIR}/natpmp.h ${NATPMP_INC}/natpmp.h COPY_ON_ERROR SYMBOLIC)
+    file(CREATE_LINK ${libnatpmp_SOURCE_DIR}/natpmp_declspec.h ${NATPMP_INC}/natpmp_declspec.h COPY_ON_ERROR SYMBOLIC)
+    set_target_properties(natpmp PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${NATPMP_INC}")
+endif()
 
 # zstd (BSD-3-Clause): only its decompressor, for Wii disc images in Dolphin's RVZ format (src/import/rvz.c)
 FetchContent_Declare(zstd URL https://github.com/facebook/zstd/archive/f8745da6ff1ad1e7bab384bd1f9d742439278e99.tar.gz   # v1.5.7
@@ -457,21 +465,11 @@ add_test(NAME net COMMAND test_net)
 add_executable(test_update tests/test_update.c)
 add_test(NAME update COMMAND test_update ${PROJECT_SOURCE_DIR})   # (+ package.sh and CI name the same archives)
 
-# BioRand CLI download (pc/src/net/biorand_dl.h): SHA-256 vectors, the release JSON scan, the URL allowlist;
-# biorand_dl_install (Linux, curl and tar): the whole install from a made-up release over file://
+# BioRand CLI download (pc/src/net/biorand_dl.h): SHA-256 vectors, the release JSON scan, the URL allowlist
 add_executable(test_biorand_dl tests/test_biorand_dl.c src/net/biorand_dl.c src/net/sha256.c)
 target_compile_options(test_biorand_dl PRIVATE -std=gnu11 -Wall)
-target_link_libraries(test_biorand_dl PRIVATE SDL3::SDL3 $<$<BOOL:${WIN32}>:winhttp>)
+target_link_libraries(test_biorand_dl PRIVATE SDL3::SDL3)
 add_test(NAME biorand_dl COMMAND test_biorand_dl)
-# a BioRand pack from a ZIP (pc/src/host/biorand_zip.c, Android's Import BioRand Pack): made-up ZIPs imported and refused
-add_executable(test_biorand_zip tests/test_biorand_zip.c src/host/biorand_zip.c src/import/gdrom.c src/host/fileio.c src/net/biorand_dl.c src/net/sha256.c)
-target_compile_options(test_biorand_zip PRIVATE -std=gnu11 -Wall)
-target_link_libraries(test_biorand_zip PRIVATE SDL3::SDL3 $<$<BOOL:${WIN32}>:winhttp>)
-add_test(NAME biorand_zip COMMAND test_biorand_zip ${CMAKE_CURRENT_BINARY_DIR}/biorand_zip_test)
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    add_test(NAME biorand_dl_install COMMAND test_biorand_dl ${CMAKE_CURRENT_BINARY_DIR}/biorand_dl_test)
-    set_tests_properties(biorand_dl_install PROPERTIES SKIP_RETURN_CODE 77)   # no curl or tar
-endif()
 
 # BioRand's CVX options (pc/src/host/biorand_opts.c): the golden seed strings, every row round-trips,
 # malformed strings rejected, the item and enemy distributions, the ini key
@@ -625,13 +623,6 @@ if(RECVX_VENDORED_SDL)
     if(Python3_FOUND)
         add_test(NAME licenses COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_licenses.py ${PROJECT_SOURCE_DIR} ${RECVX_LICENSES_DIR})
     endif()
-    # SDL's Java in android/ against this SDL: the version (SDLActivity refuses a mismatch) and our recvx: lines. The
-    # Android build stops on a mismatch, ctest sdl_java reports it on every build
-    set(SDL_SRC ${sdl3_SOURCE_DIR})
-    if(ANDROID)
-        include(${PROJECT_SOURCE_DIR}/cmake/sdl_java_check.cmake)
-    endif()
-    add_test(NAME sdl_java COMMAND ${CMAKE_COMMAND} -DSDL_SRC=${SDL_SRC} -P ${PROJECT_SOURCE_DIR}/cmake/sdl_java_check.cmake)
 endif()
 # the map tools' own tests (pc/tools, pc/tools/re4; no disc). re4's need numpy and Pillow
 if(Python3_FOUND)

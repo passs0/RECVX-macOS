@@ -41,6 +41,16 @@
 #else
 #error "update.h: no release archive for this architecture"
 #endif
+#elif defined(__APPLE__)
+#define UPD_TAIL ".tar.gz"
+#define UPD_EXE "recvx"
+#if defined(__aarch64__)
+#define UPD_PLATFORM "-macos-arm64"
+#elif defined(__x86_64__)
+#define UPD_PLATFORM "-macos-x86_64"
+#else
+#error "update.h: no release archive for this architecture"
+#endif
 #else
 #define UPD_TAIL ".tar.gz"
 #define UPD_EXE "recvx"

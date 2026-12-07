@@ -41,7 +41,11 @@ copy_docs() {   # copy_docs DIR FILES...
     for f in "$@"; do mkdir -p "$d/$(dirname "$f")"; cp "$root/$f" "$d/$f"; done
 }
 tgz() {   # tgz NAME: stage/NAME -> out/NAME.tar.gz, stable owners and order
-    tar -C "$stage" --owner=0 --group=0 --numeric-owner --sort=name -czf "$out/$1.tar.gz" "$1"
+    if tar --version 2>/dev/null | grep -q GNU; then
+        tar -C "$stage" --owner=0 --group=0 --numeric-owner --sort=name -czf "$out/$1.tar.gz" "$1"
+    else
+        tar -C "$stage" -czf "$out/$1.tar.gz" "$1"
+    fi
 }
 need() { [ -f "$1" ] || { echo "missing $1 (build it first)" >&2; exit 1; }; }
 licenses() {   # licenses BUILD_LICENSES_DIR DIR: the licence texts the build collected -> DIR/licenses/
@@ -78,6 +82,17 @@ windows_pkg() {   # windows_pkg BUILD_DIR ARCH STRIP
     mkdir -p "$stage/$n-debug"; cp "$b" "$stage/$n-debug/recvx.exe"
     (cd "$stage" && rm -f "$out/$n-debug.zip" && zip -qrX "$out/$n-debug.zip" "$n-debug")
 }
+macos_pkg() {   # macos_pkg BUILD_DIR ARCH
+    b=$1/pc/recvx; need "$b"
+    n=recvx-enhanced-port-$ver-macos-$2; d=$stage/$n; mkdir -p "$d"
+    strip -rSTx -o "$d/recvx" "$b"
+    chmod 755 "$d/recvx"
+    copy_docs "$d" $docs
+    licenses "$1/licenses" "$d"
+    mods_dirs "$d"
+    tgz "$n"
+    mkdir -p "$stage/$n-debug"; cp "$b" "$stage/$n-debug/recvx"; tgz "$n-debug"
+}
 mingw=${MINGW_PREFIX:+$MINGW_PREFIX/bin/}
 llvm_mingw=${LLVM_MINGW:+$LLVM_MINGW/bin/}
 
@@ -89,6 +104,8 @@ while [ $# -gt 0 ]; do
     --windows64) windows_pkg "$2" x64 "${WIN64_STRIP:-${mingw}x86_64-w64-mingw32-strip}" ;;
     --linuxarm64) linux_pkg "$2" arm64 "${ARM64_STRIP:-aarch64-linux-gnu-strip}" ;;
     --windowsarm64) windows_pkg "$2" arm64 "${WINARM64_STRIP:-${llvm_mingw}aarch64-w64-mingw32-strip}" ;;
+    --macosarm64) macos_pkg "$2" arm64 ;;
+    --macos64) macos_pkg "$2" x86_64 ;;
     --server)
         need "$2/recvx-server"; need "$2/recvx-client"
         n=recvx-server-$ver-linux-x86_64; d=$stage/$n; mkdir -p "$d"
@@ -154,7 +171,18 @@ EOF
     awk '/^> /{print; q = 1; next} q {exit}' "$root/README.md"
 } > "$out/RELEASE_NOTES.md"
 
-(cd "$out" && find . -maxdepth 1 \( -name '*.tar.gz' -o -name '*.zip' -o -name '*.apk' \) | sed 's|^\./||' | sort | xargs -r sha256sum > SHA256SUMS)
+(cd "$out" && {
+    files=$(find . -maxdepth 1 \( -name '*.tar.gz' -o -name '*.zip' -o -name '*.apk' \) | sed 's|^\./||' | sort)
+    if [ -n "$files" ]; then
+        if command -v sha256sum >/dev/null 2>&1; then
+            printf '%s\n' "$files" | xargs sha256sum > SHA256SUMS
+        else
+            printf '%s\n' "$files" | xargs shasum -a 256 > SHA256SUMS
+        fi
+    else
+        : > SHA256SUMS
+    fi
+})
 for f in "$out"/*.tar.gz; do [ -e "$f" ] && { echo "== $(basename "$f")"; tar -tzvf "$f"; }; done
 for f in "$out"/*.zip; do [ -e "$f" ] && { echo "== $(basename "$f")"; unzip -l "$f"; }; done
 cat "$out/SHA256SUMS"

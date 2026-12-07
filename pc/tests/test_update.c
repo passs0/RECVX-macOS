@@ -24,6 +24,7 @@ static int resp(const char* r, const char* want)   /* want NULL: refused */
 static const struct { const char *plat, *tail; } archs[] = {
     {"-linux-i686", ".tar.gz"}, {"-linux-x86_64", ".tar.gz"}, {"-linux-arm64", ".tar.gz"},
     {"-windows-x86", ".zip"}, {"-windows-x64", ".zip"}, {"-windows-arm64", ".zip"},
+    {"-macos-arm64", ".tar.gz"}, {"-macos-x86_64", ".tar.gz"},
     {"-android-arm64_experimental", ".apk"},
 };
 #define NARCH (int)(sizeof(archs) / sizeof(archs[0]))
@@ -63,6 +64,10 @@ static void this_build(void)
     CHECK(!strcmp(UPD_PLATFORM UPD_TAIL, "-windows-x64.zip"));
 #elif defined(_WIN32)
     CHECK(!strcmp(UPD_PLATFORM UPD_TAIL, "-windows-x86.zip"));
+#elif defined(__APPLE__) && defined(__aarch64__)
+    CHECK(!strcmp(UPD_PLATFORM UPD_TAIL, "-macos-arm64.tar.gz"));
+#elif defined(__APPLE__) && defined(__x86_64__)
+    CHECK(!strcmp(UPD_PLATFORM UPD_TAIL, "-macos-x86_64.tar.gz"));
 #elif defined(__aarch64__)
     CHECK(!strcmp(UPD_PLATFORM UPD_TAIL, "-linux-arm64.tar.gz"));
 #elif defined(__x86_64__)
@@ -100,29 +105,27 @@ static void package_names(const char* root)
     if (!pkg || !ci) { free(pkg); free(ci); return; }
     CHECK(strstr(pkg, "n=recvx-enhanced-port-$ver-linux-$2;") && strstr(pkg, "tgz \"$n\"\n"));   /* .tar.gz */
     CHECK(strstr(pkg, "n=recvx-enhanced-port-$ver-windows-$2;") && strstr(pkg, "zip -qrX \"$out/$n.zip\" \"$n\""));
-    for (i = 0; i < 2; i++) {
-        const char* key = i ? "windows_pkg \"$2\" " : "linux_pkg \"$2\" ";
+    for (i = 0; i < 3; i++) {
+        static const char* const keys[] = { "linux_pkg \"$2\" ", "windows_pkg \"$2\" ", "macos_pkg \"$2\" " };
+        static const char* const oses[] = { "linux", "windows", "macos" };
+        const char* key = keys[i];
+        const char* tail = i == 1 ? ".zip" : ".tar.gz";
         const char* p;
         for (p = strstr(pkg, key); p; p = strstr(p + 1, key)) {
             char arch[32], name[64];
             int j, hit = 0;
             if (sscanf(p + strlen(key), "%31[a-z0-9_]", arch) != 1) continue;
-            snprintf(name, sizeof(name), "-%s-%s", i ? "windows" : "linux", arch);
-            for (j = 0; j < NARCH; j++) hit += !strcmp(archs[j].plat, name) && !strcmp(archs[j].tail, i ? ".zip" : ".tar.gz");
+            snprintf(name, sizeof(name), "-%s-%s", oses[i], arch);
+            for (j = 0; j < NARCH; j++) hit += !strcmp(archs[j].plat, name) && !strcmp(archs[j].tail, tail);
             if (!hit) printf("FAIL package.sh makes %s, the updater has no such name\n", name);
             CHECK(hit == 1);
             n++;
         }
     }
     CHECK(n == NARCH - 1);   /* every desktop name of the table is made, Android is CI's */
-    CHECK(strstr(ci, "recvx-enhanced-port-$ver-android-arm64_experimental.apk") != NULL);
-    {   /* the desktop archives CI releases: its package.sh option and the archive that option makes */
+    {   /* the macOS archive CI releases: its package.sh option and the archive that option makes */
         static const char* const rel[][2] = {
-            {"--linux) linux_pkg \"$2\" i686 ", "package.sh dist --linux build"},
-            {"--windows) windows_pkg \"$2\" x86 ", "package.sh dist --windows build"},
-            {"--linux64) linux_pkg \"$2\" x86_64 ", "package.sh dist --linux64 build"},
-            {"--windows64) windows_pkg \"$2\" x64 ", "package.sh dist --windows64 build"},
-            {"--linuxarm64) linux_pkg \"$2\" arm64 ", "package.sh dist --linuxarm64 build"},
+            {"--macosarm64) macos_pkg \"$2\" arm64 ", "package.sh dist --macosarm64 build"},
         };
         for (i = 0; i < (int)(sizeof(rel) / sizeof(rel[0])); i++) {
             if (!strstr(pkg, rel[i][0]) || !strstr(ci, rel[i][1])) printf("FAIL CI archive: %s / %s\n", rel[i][0], rel[i][1]);

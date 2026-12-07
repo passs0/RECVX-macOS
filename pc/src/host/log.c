@@ -153,8 +153,12 @@ static struct sigaction crash_prev[32];   /* the handlers before ours (debuggerd
 #include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
+#ifdef __APPLE__
+#include <sys/ucontext.h>
+#else
 #include <sys/syscall.h>
 #include <ucontext.h>
+#endif
 #include <unistd.h>
 
 static int log_fd = -1, console_fd = 2, pipe_rd = -1;
@@ -220,7 +224,15 @@ static void on_fatal(int sig, siginfo_t* si, void* uc)
     static int entered;
     void* frames[64];
     int n, fd;
+#ifdef __APPLE__
+    uint64_t tid64 = 0;
+    pthread_threadid_np(NULL, &tid64);
+    unsigned long tid = (unsigned long)tid64;
+    int is_main = pthread_main_np();
+#else
     long tid = syscall(SYS_gettid);
+    int is_main = (tid == getpid());
+#endif
     char msg[256], *p = msg;
     if (__atomic_exchange_n(&entered, 1, __ATOMIC_ACQ_REL)) for (;;) pause();   /* another thread is writing the report; the process ends with it */
 #ifdef __ANDROID__
@@ -230,7 +242,15 @@ static void on_fatal(int sig, siginfo_t* si, void* uc)
     p = put_s(p, "\nfatal signal "); p = put_u(p, (unsigned)sig, 10);
     p = put_s(p, sig == SIGSEGV ? " (segmentation fault)" : sig == SIGABRT ? " (abort)" : sig == SIGBUS ? " (bus error)" : sig == SIGFPE ? " (arithmetic)" : sig == SIGILL ? " (illegal instruction)" : " (signal)");
     p = put_s(p, ", address 0x"); p = put_u(p, (unsigned long)si->si_addr, 16);
-#if defined(__i386__)
+#if defined(__APPLE__)
+#if defined(__aarch64__)
+    p = put_s(p, ", pc 0x"); p = put_u(p, (unsigned long)((ucontext_t*)uc)->uc_mcontext->__ss.__pc, 16);
+#elif defined(__x86_64__)
+    p = put_s(p, ", rip 0x"); p = put_u(p, (unsigned long)((ucontext_t*)uc)->uc_mcontext->__ss.__rip, 16);
+#else
+    (void)uc;
+#endif
+#elif defined(__i386__)
     p = put_s(p, ", eip 0x"); p = put_u(p, (unsigned long)((ucontext_t*)uc)->uc_mcontext.gregs[REG_EIP], 16);
 #elif defined(__x86_64__)
     p = put_s(p, ", rip 0x"); p = put_u(p, (unsigned long)((ucontext_t*)uc)->uc_mcontext.gregs[REG_RIP], 16);
@@ -240,7 +260,7 @@ static void on_fatal(int sig, siginfo_t* si, void* uc)
     (void)uc;
 #endif
     p = put_s(p, ", thread "); p = put_u(p, (unsigned long)tid, 10);
-    p = put_s(p, tid == getpid() ? " (main)\n" : "\n");
+    p = put_s(p, is_main ? " (main)\n" : "\n");
     drain();   /* (the game's last lines before the report, not after it) */
     write_all(console_fd, msg, (size_t)(p - msg));
     if (log_fd >= 0) write_all(log_fd, msg, (size_t)(p - msg));
@@ -311,6 +331,12 @@ void crash_init(const char* version)
         SDL_snprintf(crash_head, sizeof(crash_head), "recvx-enhanced-port %s crashed (Android, libmain.so at %p; offsets: llvm-addr2line -f -e libmain.so)\n",
                      version, dladdr((void*)crash_init, &di) ? di.dli_fbase : NULL);
     }
+#elif defined(__APPLE__)
+    {
+        Dl_info di;
+        SDL_snprintf(crash_head, sizeof(crash_head), "recvx-enhanced-port %s crashed (macOS, image at %p; backtrace lines: their +0x offsets)\n",
+                     version, dladdr((void*)crash_init, &di) ? di.dli_fbase : NULL);
+    }
 #elif UINTPTR_MAX > 0xFFFFFFFFu   /* a PIE, loaded anywhere: rip minus the image's base is what addr2line takes */
     {
         Dl_info di;
@@ -340,7 +366,13 @@ void log_start(const char* path)
     /* (update.c update_relaunch: the restart after an update goes on in the same log) */
     log_fd = open(path, O_WRONLY | O_CREAT | O_CLOEXEC | (SDL_getenv("RECVX_LOG_APPEND") ? O_APPEND : O_TRUNC), 0644);
     if (log_fd < 0) { fprintf(stderr, "log: cannot write %s\n", path); return; }
+#ifdef __APPLE__
+    if (pipe(p) != 0) { close(log_fd); log_fd = -1; return; }
+    fcntl(p[0], F_SETFD, FD_CLOEXEC);
+    fcntl(p[1], F_SETFD, FD_CLOEXEC);
+#else
     if (pipe2(p, O_CLOEXEC) != 0) { close(log_fd); log_fd = -1; return; }
+#endif
     fflush(stdout); fflush(stderr);
     console_fd = fcntl(2, F_DUPFD_CLOEXEC, 0);
     pipe_rd = p[0];

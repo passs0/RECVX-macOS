@@ -2,6 +2,9 @@
    CPU_MAX_TEXELS, taken from the file's first level that fits or box-filtered down to it; the header written for
    upload_decoded and the byte counts the loader reserves (decoded_bytes) match what is made. Synthetic BC1 files. */
 #include "../src/gs/hdpack.c"
+#ifdef __APPLE__
+#include <unistd.h>
+#endif
 #define CHECK(x) do { if (!(x)) { printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #x); return 1; } } while (0)
 
 /* the stubs hdpack.c needs (no GL, no GS memory: only the DDS path is run) */

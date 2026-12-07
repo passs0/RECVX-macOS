@@ -26,7 +26,18 @@
 
 #ifndef _WIN32
 #include <sys/mman.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#include <mach-o/loader.h>
+#ifndef MAP_FIXED_NOREPLACE
+#define MAP_FIXED_NOREPLACE 0
+#endif
+#ifndef MAP_NORESERVE
+#define MAP_NORESERVE 0
+#endif
+#else
 #include <link.h>
+#endif
 #include <unistd.h>
 #include <pthread.h>
 #endif
@@ -47,7 +58,7 @@ static int not_self(const struct dl_phdr_info* info)
 #define NOT_SELF(info) (info->dlpi_name && info->dlpi_name[0]) /* main executable only */
 #endif
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
 /* The decomp writes into string literals (no MMU protection on the EE). Make the
    executable's read-only data writable. */
 static int unprotect_cb(struct dl_phdr_info* info, size_t sz, void* data)
@@ -71,7 +82,7 @@ static int unprotect_cb(struct dl_phdr_info* info, size_t sz, void* data)
 }
 #endif
 
-#if UINTPTR_MAX > 0xFFFFFFFFu && !defined(_WIN32)
+#if UINTPTR_MAX > 0xFFFFFFFFu && !defined(_WIN32) && !defined(__APPLE__)
 static int dma_image_cb(struct dl_phdr_info* info, size_t sz, void* data)
 {
     (void)sz; (void)data;
@@ -152,6 +163,16 @@ static int spr_place(uint32_t a)
    first takes 0x70000000 (no access, 64 KB) as an injected DLL would */
 static void spr_init(void)
 {
+#ifdef __APPLE__
+    /* macOS 64-bit __PAGEZERO reserves the low 4 GB; allocate 16 KB-aligned scratchpad above 4 GB.
+       In 64-bit builds ps2_spr_base is uintptr_t and ps2_dma_addr/ps2_dma_ptr map it via range check. */
+    void* p = NULL;
+    if (posix_memalign(&p, PS2_SPR_SIZE, PS2_SPR_SIZE) != 0 || !p)
+        host_fatal("Cannot reserve game memory (16 KB) for scratchpad.");
+    memset(p, 0, PS2_SPR_SIZE);
+    ps2_spr_base = (uintptr_t)p;
+    return;
+#else
     static const uint32_t from[] = { 0x70010000u, 0x40000000u, 0x10000000u }, to[] = { 0x7FFF0000u, 0x70000000u, 0x30000000u };
 #if defined(__ANDROID__) || UINTPTR_MAX > 0xFFFFFFFFu
     /* (64-bit: the DMA handles are 0x10000000..0x3FFFFFFF (ps2_dma_region, ps2_dma_alloc): a scratchpad there would
@@ -184,12 +205,15 @@ static void spr_init(void)
             if (spr_place(a)) return;
     if (spr_who[0]) host_fatal("Cannot reserve game memory at 0x%08X: it is used by\n%s\n\nand no other place is free. Close the program that adds it (an overlay or antivirus), or restart the computer.", PS2_SPR_EE, spr_who);
     host_fatal("Cannot reserve game memory (16 KB) at 0x%08X or anywhere else. Restart the computer and try again.", PS2_SPR_EE);
+#endif
 }
 
 void ps2_memory_report(void)
 {
+#ifndef __APPLE__
     if (ps2_spr_base != PS2_SPR_EE)
         host_log("scratchpad at 0x%08X: 0x%08X is used by %s\n", (unsigned)ps2_spr_base, PS2_SPR_EE, spr_who[0] ? spr_who : "a mapping without a name");
+#endif
 }
 
 void ps2_memory_init(void)
@@ -205,6 +229,26 @@ void ps2_memory_init(void)
             if (!(ch & IMAGE_SCN_MEM_READ) || (ch & (IMAGE_SCN_MEM_WRITE | IMAGE_SCN_MEM_EXECUTE))) continue;
             if (!VirtualProtect(base + sh->VirtualAddress, sh->Misc.VirtualSize, PAGE_READWRITE, &old))
                 host_fatal("Cannot access game memory (%.8s).", (const char*)sh->Name);
+        }
+    }
+#elif defined(__APPLE__)
+    spr_init();
+    {
+        const struct mach_header_64* mh = (const struct mach_header_64*)_dyld_get_image_header(0);
+        intptr_t slide = _dyld_get_image_vmaddr_slide(0);
+        const uint8_t* lc = (const uint8_t*)(mh + 1);
+        for (uint32_t i = 0; i < mh->ncmds; i++) {
+            const struct load_command* cmd = (const struct load_command*)lc;
+            if (cmd->cmd == LC_SEGMENT_64) {
+                const struct segment_command_64* seg = (const struct segment_command_64*)lc;
+                if (strcmp(seg->segname, "__DATA_CONST") == 0 && seg->vmsize > 0) {
+                    uintptr_t page = (uintptr_t)sysconf(_SC_PAGESIZE);
+                    uintptr_t a = (uintptr_t)(seg->vmaddr + slide) & ~(page - 1);
+                    uintptr_t e = (uintptr_t)(seg->vmaddr + slide + seg->vmsize);
+                    if (mprotect((void*)a, e - a, PROT_READ | PROT_WRITE) != 0) perror("mprotect(__DATA_CONST)");
+                }
+            }
+            lc += cmd->cmdsize;
         }
     }
 #else
@@ -239,6 +283,21 @@ void ps2_memory_init(void)
         uint8_t* base = (uint8_t*)GetModuleHandleA(NULL);
         IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);
         if (!ps2_dma_region(base, nt->OptionalHeader.SizeOfImage)) host_fatal("Cannot map game memory for the DMA.");
+#elif defined(__APPLE__)
+        const struct mach_header_64* mh = (const struct mach_header_64*)_dyld_get_image_header(0);
+        intptr_t slide = _dyld_get_image_vmaddr_slide(0);
+        const uint8_t* lc = (const uint8_t*)(mh + 1);
+        for (uint32_t i = 0; i < mh->ncmds; i++) {
+            const struct load_command* cmd = (const struct load_command*)lc;
+            if (cmd->cmd == LC_SEGMENT_64) {
+                const struct segment_command_64* seg = (const struct segment_command_64*)lc;
+                if (strcmp(seg->segname, "__PAGEZERO") != 0 && seg->vmsize > 0) {
+                    if (!ps2_dma_region((void*)(seg->vmaddr + slide), (uint32_t)seg->vmsize))
+                        host_fatal("Cannot map game memory for the DMA.");
+                }
+            }
+            lc += cmd->cmdsize;
+        }
 #else
         dl_iterate_phdr(dma_image_cb, NULL);
 #endif
@@ -255,6 +314,13 @@ void ps2_dma_thread_stack(void)
     MEMORY_BASIC_INFORMATION mbi;
     NT_TIB* tib = (NT_TIB*)NtCurrentTeb();
     if (!VirtualQuery(&mbi, &mbi, sizeof(mbi)) || !ps2_dma_region(mbi.AllocationBase, (uint32_t)((uintptr_t)tib->StackBase - (uintptr_t)mbi.AllocationBase)))
+        host_fatal("Cannot map the game thread's stack for the DMA.");
+#elif defined(__APPLE__)
+    pthread_t self = pthread_self();
+    void* hi = pthread_get_stackaddr_np(self);
+    size_t n = pthread_get_stacksize_np(self);
+    void* lo = (char*)hi - n;
+    if (!hi || !n || !ps2_dma_region(lo, (uint32_t)n))
         host_fatal("Cannot map the game thread's stack for the DMA.");
 #else
     pthread_attr_t at;
