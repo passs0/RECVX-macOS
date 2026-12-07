@@ -1,0 +1,390 @@
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+@main
+struct RecvxBuilderApp: App {
+    @StateObject private var model = BuilderModel()
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView(model: model)
+                .frame(minWidth: 520, minHeight: 540)
+        }
+        .windowResizability(.contentSize)
+    }
+}
+
+struct ContentView: View {
+    @ObservedObject var model: BuilderModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("RECVX macOS Builder")
+                    .font(.title2.bold())
+                Text("Builds Resident Evil Code: Veronica X using Command Line Tools (no Xcode required).")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            GroupBox("Prerequisites") {
+                VStack(alignment: .leading, spacing: 8) {
+                    StatusRow(label: "Command Line Tools", ok: model.hasClang, detail: model.hasClang ? "Ready" : "Missing")
+                    StatusRow(label: "CMake & Ninja", ok: model.hasCmake && model.hasNinja, detail: (model.hasCmake && model.hasNinja) ? "Ready" : "Missing")
+                    StatusRow(label: "Decomp Submodule", ok: model.hasDecomp, detail: model.hasDecomp ? "Checked out" : "Will initialize on build")
+                    if (!model.hasCmake || !model.hasNinja) && model.hasBrew {
+                        HStack {
+                            Spacer()
+                            Button("Install CMake & Ninja via Homebrew") {
+                                model.installBuildTools()
+                            }
+                            .disabled(model.isBusy)
+                        }
+                    }
+                }
+                .padding(6)
+            }
+
+            GroupBox("Game Disc Image (Optional)") {
+                HStack {
+                    Text(model.isoPath.isEmpty ? "Pick SLUS-20184 .iso now, or choose on first launch" : model.isoPath)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .foregroundStyle(model.isoPath.isEmpty ? .secondary : .primary)
+                    Spacer()
+                    Button("Choose ISO…") {
+                        model.pickISO()
+                    }
+                    .disabled(model.isBusy)
+                }
+                .padding(6)
+            }
+
+            HStack(spacing: 12) {
+                Button(action: { model.buildApp() }) {
+                    HStack(spacing: 6) {
+                        if model.isBusy {
+                            ProgressView().controlSize(.small)
+                        }
+                        Text(model.isBusy ? "Building…" : "Build App")
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.isBusy || !model.hasClang || !model.hasCmake || !model.hasNinja)
+
+                if model.appReady {
+                    Button("Launch Game") { model.launchGame() }
+                    Button("Reveal in Finder") { model.revealApp() }
+                }
+
+                Spacer()
+                Text(model.statusText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            GroupBox("Build Log") {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        Text(model.logText.isEmpty ? "Ready to build." : model.logText)
+                            .font(.system(.caption, design: .monospaced))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                            .id("logBottom")
+                    }
+                    .frame(height: 200)
+                    .onChange(of: model.logText) { _, _ in
+                        proxy.scrollTo("logBottom", anchor: .bottom)
+                    }
+                }
+                .padding(4)
+            }
+        }
+        .padding(20)
+        .onAppear { model.refreshChecks() }
+    }
+}
+
+struct StatusRow: View {
+    let label: String
+    let ok: Bool
+    let detail: String
+
+    var body: some View {
+        HStack {
+            Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(ok ? .green : .orange)
+            Text(label)
+            Spacer()
+            Text(detail)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+@MainActor
+final class BuilderModel: ObservableObject {
+    @Published var hasClang = false
+    @Published var hasCmake = false
+    @Published var hasNinja = false
+    @Published var hasBrew = false
+    @Published var hasDecomp = false
+    @Published var isBusy = false
+    @Published var appReady = false
+    @Published var isoPath = ""
+    @Published var statusText = ""
+    @Published var logText = ""
+
+    private let repoRoot: String
+
+    init() {
+        if let env = ProcessInfo.processInfo.environment["RECVX_REPO_ROOT"], !env.isEmpty {
+            repoRoot = env
+        } else if let plist = Bundle.main.infoDictionary?["RecvxRepoRoot"] as? String, !plist.isEmpty {
+            repoRoot = plist
+        } else {
+            repoRoot = FileManager.default.currentDirectoryPath
+        }
+    }
+
+    private var appBundleURL: URL {
+        URL(fileURLWithPath: repoRoot).appendingPathComponent("build-macos/Code Veronica X.app")
+    }
+
+    private var buildPathEnv: String {
+        let current = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin"
+        return "/opt/homebrew/bin:/usr/local/bin:\(current)"
+    }
+
+    func refreshChecks() {
+        hasClang = findTool("clang") != nil
+        hasCmake = findTool("cmake") != nil
+        hasNinja = findTool("ninja") != nil
+        hasBrew = findTool("brew") != nil
+        let decompFile = URL(fileURLWithPath: repoRoot).appendingPathComponent("decomp/CMakeLists.txt").path
+        let progDir = URL(fileURLWithPath: repoRoot).appendingPathComponent("decomp/src/ps2/veronica/prog").path
+        hasDecomp = FileManager.default.fileExists(atPath: decompFile) || FileManager.default.fileExists(atPath: progDir)
+        appReady = FileManager.default.fileExists(atPath: appBundleURL.appendingPathComponent("Contents/MacOS/recvx").path)
+    }
+
+    func pickISO() {
+        let panel = NSOpenPanel()
+        panel.title = "Select Resident Evil Code: Veronica X (SLUS-20184) ISO"
+        panel.allowedContentTypes = [UTType(filenameExtension: "iso") ?? .data]
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            isoPath = url.path
+        }
+    }
+
+    func installBuildTools() {
+        guard !isBusy else { return }
+        isBusy = true
+        statusText = "Installing cmake & ninja…"
+        logText = ""
+        Task {
+            let ok = await runShell("brew install cmake ninja")
+            await MainActor.run {
+                self.isBusy = false
+                self.refreshChecks()
+                self.statusText = ok ? "Tools installed" : "Install failed"
+            }
+        }
+    }
+
+    func buildApp() {
+        guard !isBusy else { return }
+        isBusy = true
+        appReady = false
+        logText = ""
+        statusText = "Building…"
+
+        Task {
+            if !hasDecomp {
+                appendLog("==> Initializing git submodules...\n")
+                let subOk = await runShell("git submodule update --init --recursive")
+                if !subOk {
+                    finishBuild(success: false, message: "Submodule init failed")
+                    return
+                }
+            }
+
+            appendLog("==> Configuring CMake...\n")
+            let cfgOk = await runShell("cmake -B build-mac -G Ninja -DRECVX_64BIT=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo")
+            if !cfgOk {
+                finishBuild(success: false, message: "Configure failed")
+                return
+            }
+
+            appendLog("==> Building recvx...\n")
+            let buildOk = await runShell("cmake --build build-mac --target recvx")
+            if !buildOk {
+                finishBuild(success: false, message: "Build failed")
+                return
+            }
+
+            appendLog("==> Packaging Code Veronica X.app...\n")
+            let pkgOk = packageAppBundle()
+            finishBuild(success: pkgOk, message: pkgOk ? "Build complete" : "Packaging failed")
+        }
+    }
+
+    func launchGame() {
+        let bin = appBundleURL.appendingPathComponent("Contents/MacOS/recvx").path
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: bin)
+        process.currentDirectoryURL = appBundleURL.deletingLastPathComponent()
+        if !isoPath.isEmpty {
+            process.arguments = [isoPath]
+        }
+        try? process.run()
+    }
+
+    func revealApp() {
+        NSWorkspace.shared.activateFileViewerSelecting([appBundleURL])
+    }
+
+    private func finishBuild(success: Bool, message: String) {
+        isBusy = false
+        refreshChecks()
+        statusText = message
+    }
+
+    private func packageAppBundle() -> Bool {
+        let fm = FileManager.default
+        let root = URL(fileURLWithPath: repoRoot)
+        let builtBin = root.appendingPathComponent("build-mac/pc/recvx")
+        let licensesDir = root.appendingPathComponent("build-mac/licenses")
+        let macOSDir = appBundleURL.appendingPathComponent("Contents/MacOS")
+        let resDir = appBundleURL.appendingPathComponent("Contents/Resources")
+        let destBin = macOSDir.appendingPathComponent("recvx")
+
+        do {
+            try fm.createDirectory(at: macOSDir, withIntermediateDirectories: true)
+            try fm.createDirectory(at: resDir, withIntermediateDirectories: true)
+            if fm.fileExists(atPath: destBin.path) {
+                try fm.removeItem(at: destBin)
+            }
+            try fm.copyItem(at: builtBin, to: destBin)
+        } catch {
+            appendLog("Packaging error: \(error.localizedDescription)\n")
+            return false
+        }
+
+        let stripProc = Process()
+        stripProc.executableURL = URL(fileURLWithPath: "/usr/bin/strip")
+        stripProc.arguments = ["-rSTx", destBin.path]
+        try? stripProc.run()
+        stripProc.waitUntilExit()
+
+        let destLicenses = resDir.appendingPathComponent("licenses")
+        if fm.fileExists(atPath: licensesDir.path) {
+            try? fm.removeItem(at: destLicenses)
+            try? fm.copyItem(at: licensesDir, to: destLicenses)
+        }
+
+        let version = readProjectVersion()
+        let plist = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+            <key>CFBundleIdentifier</key>
+            <string>com.recvx.macos</string>
+            <key>CFBundleName</key>
+            <string>Code Veronica X</string>
+            <key>CFBundleDisplayName</key>
+            <string>Code Veronica X</string>
+            <key>CFBundleExecutable</key>
+            <string>recvx</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>\(version)</string>
+            <key>CFBundleVersion</key>
+            <string>\(version)</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+        </dict>
+        </plist>
+        """
+        try? plist.write(to: appBundleURL.appendingPathComponent("Contents/Info.plist"), atomically: true, encoding: .utf8)
+
+        let signProc = Process()
+        signProc.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+        signProc.arguments = ["-s", "-", "--force", "--deep", appBundleURL.path]
+        try? signProc.run()
+        signProc.waitUntilExit()
+        return true
+    }
+
+    private func readProjectVersion() -> String {
+        let cmakePath = URL(fileURLWithPath: repoRoot).appendingPathComponent("CMakeLists.txt")
+        guard let text = try? String(contentsOf: cmakePath, encoding: .utf8),
+              let range = text.range(of: #"project\(recvx_pc VERSION ([0-9.]+)"#, options: .regularExpression) else {
+            return "0.8.3"
+        }
+        let match = String(text[range])
+        return match.components(separatedBy: " ").last ?? "0.8.3"
+    }
+
+    private func findTool(_ name: String) -> String? {
+        for dir in buildPathEnv.split(separator: ":") {
+            let path = "\(dir)/\(name)"
+            if FileManager.default.isExecutableFile(atPath: path) {
+                return path
+            }
+        }
+        return nil
+    }
+
+    private func appendLog(_ chunk: String) {
+        DispatchQueue.main.async {
+            self.logText += chunk
+        }
+    }
+
+    private func runShell(_ command: String) async -> Bool {
+        let rootPath = repoRoot
+        let pathEnv = buildPathEnv
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: "/bin/zsh")
+                proc.arguments = ["-c", command]
+                proc.currentDirectoryURL = URL(fileURLWithPath: rootPath)
+                var env = ProcessInfo.processInfo.environment
+                env["PATH"] = pathEnv
+                proc.environment = env
+
+                let pipe = Pipe()
+                proc.standardOutput = pipe
+                proc.standardError = pipe
+                pipe.fileHandleForReading.readabilityHandler = { handle in
+                    let data = handle.availableData
+                    if !data.isEmpty, let str = String(data: data, encoding: .utf8) {
+                        Task { @MainActor in
+                            self.appendLog(str)
+                        }
+                    }
+                }
+
+                do {
+                    try proc.run()
+                    proc.waitUntilExit()
+                    pipe.fileHandleForReading.readabilityHandler = nil
+                    continuation.resume(returning: proc.terminationStatus == 0)
+                } catch {
+                    pipe.fileHandleForReading.readabilityHandler = nil
+                    let msg = "Error: \(error.localizedDescription)\n"
+                    Task { @MainActor in
+                        self.appendLog(msg)
+                    }
+                    continuation.resume(returning: false)
+                }
+            }
+        }
+    }
+}

@@ -21,14 +21,22 @@
 ## What you need
 
 - Your own legally obtained PS2 disc image of *Resident Evil Code: Veronica X*, US release (**SLUS-20184**), as an `.iso` file. No game data is included.
-- macOS (Apple Silicon or Intel, 64-bit) with OpenGL 3.3 support.
-- Xcode Command Line Tools, CMake, and Ninja (`brew install cmake ninja`).
+- macOS 14+ (Apple Silicon or Intel, 64-bit) with OpenGL 3.3 support.
+- Xcode Command Line Tools (`xcode-select --install` — full Xcode is **not** required), plus CMake and Ninja (`brew install cmake ninja`, or installable inside the builder).
 
 ## Build and run
+
+Double-click **`MakeRecvxApp.command`** in Finder (or run it in Terminal) to open **RECVX Builder**, which checks your tools, builds the game, and packages **`Code Veronica X.app`** without Xcode:
 
 ```zsh
 git clone --recursive https://github.com/passs0/recvx-enhanced-port.git
 cd recvx-enhanced-port
+./MakeRecvxApp.command
+```
+
+Or build from the command line:
+
+```zsh
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build --target recvx
 ./build/pc/recvx /path/to/SLUS-20184.iso
