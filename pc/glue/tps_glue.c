@@ -123,9 +123,9 @@ static int fp_hip;     /* the weapon is up by the fire button alone (tps_pad): n
 #define FP_HIP 30      /* game ticks it stays up after the last press (a second) */
 int pc_scoped(int wpn);
 
-/* the game's lock-on instead of free aim ("Game auto-aim"); with the gamepad it is the gentle aim assist. First
-   person always aims freely (the crosshair is the view) */
-static int lock_aim(void) { return g_tps.auto_aim && !pad_cam && !fp; }
+/* the game's lock-on instead of free aim when classic tank controls are active; modern controls
+   snap onto the nearest visible enemy on aim press and keep free aim for fine adjustments */
+static int lock_aim(void) { return g_tps.auto_aim && !pad_cam && !fp && !g_tps.pad_modern; }
 
 /* the sniper rifle's or linear launcher's scope is up (bhCPM2_act_scp sets st_flg 0x800000 until the cut is
    set up again after it; also its reload, mode2 70, in between): our camera is off, the gamepad keeps its
@@ -2294,8 +2294,10 @@ void tps_player(void)
         if (fp && tps_cam_active && dx * dx + dz * dz > 100.0f && !fol_move) yaw = (short)plp->ay, pitch = 0;
         lp[0] = plp->px; lp[1] = plp->pz;
     }
+    static int snap_armed = 1;
     aim_walk(aim_walk_ok(), wrap(yaw - atan2f(aw_r, aw_f) * (32768.0f / 3.14159265f)), sqrtf(aw_f * aw_f + aw_r * aw_r));
-    if (!tps_cam_active || plp->mode0 != 1 || (plp->mode1 == 0 && plp->mode2 > 13) || reload_at_rest()) { frac = 0; return; }
+    if (!tps_cam_active || plp->mode0 != 1 || (plp->mode1 == 0 && plp->mode2 > 13) || reload_at_rest()) { frac = 0; snap_armed = 1; return; }
+    if (plp->mode1 != 1) snap_armed = 1;
     if (trace && plp->mode1 == 1)
         printf("tps: weapon mode %d/%d motion %d frame %d/%d at (%.1f %.1f) ay %.1f hand y %.1f\n", plp->mode2, plp->mode3, plp->mtn_no, plp->frm_no >> 16,
                plp->mnwP ? plp->mnwP[plp->mtn_no].frm_num : -1, plp->px, plp->pz, (short)plp->ay * (360.0f / 65536.0f), plp->mlwP->owP[9].mtx[13] - plp->py);
@@ -2303,6 +2305,15 @@ void tps_player(void)
         /* (first person from the hip: the mouse and stick as walking) */
         float dy = fp_hip ? stick_yaw : stick_yaw * g_tps.pad_aim_sens / 100.0f;
         if (!fp_hip) stick_pitch *= g_tps.pad_aim_sens / 100.0f;
+        if (g_tps.auto_aim && snap_armed) {
+            float oy, op;
+            int walled;
+            if (nearest_enemy(&oy, &op, &walled) && !walled && fabsf(oy) < DEG(45.0f) && fabsf(op) < DEG(35.0f)) {
+                yaw = wrap(yaw + oy);
+                pitch += op;
+            }
+            snap_armed = 0;
+        }
         if (pad_cam && g_tps.auto_aim) assist(&dy, &stick_pitch);
         yaw = wrap(yaw - (fp_hip ? mouse_dx * TURN_PER_PIXEL * g_tps.sens_x / 100.0f : mouse_dx * TURN_PER_PIXEL * g_tps.sens_x / 100.0f * g_tps.aim_sens / 100.0f) + dy);
         mouse_dx = stick_yaw = 0;

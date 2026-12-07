@@ -403,7 +403,8 @@ final class BuilderModel: ObservableObject {
             "interpolate = 1",
             "fullscreen = \(startFullscreen ? 1 : 0)",
             "fixed_cam_controls = \(modernControls ? 2 : 0)",
-            "tps_pad_controls = \(modernControls ? 1 : 0)"
+            "tps_pad_controls = \(modernControls ? 1 : 0)",
+            "tps_auto_aim = \(modernControls ? 1 : 0)"
         ]
         if !isoPath.isEmpty {
             lines.append("iso = \(isoPath)")

@@ -474,11 +474,12 @@ int main(int argc, char** argv)
     g_config.fps_limit = 2;
 #endif
 #ifdef __APPLE__
-    /* macOS defaults: 4x internal resolution, SMAA, debanding, and modern twin-stick TPS gamepad controls */
+    /* macOS defaults: 4x internal resolution, SMAA, debanding, modern twin-stick TPS gamepad controls, and aim snap */
     g_config.scale = 4;
     g_config.anti_aliasing = 2;
     g_config.dithering = 2;
     g_tps.pad_modern = 1;
+    g_tps.auto_aim = 1;
 #endif
     menu_defaults_capture();   /* the settings' defaults, before the command line and recvx.ini (the new menu's Default) */
 #ifdef __ANDROID__
