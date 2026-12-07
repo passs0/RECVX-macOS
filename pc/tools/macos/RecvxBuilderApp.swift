@@ -47,16 +47,20 @@ struct ContentView: View {
             }
 
             GroupBox("Game Disc Image (Optional)") {
-                HStack {
-                    Text(model.isoPath.isEmpty ? "Pick SLUS-20184 .iso now, or choose on first launch" : model.isoPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .foregroundStyle(model.isoPath.isEmpty ? .secondary : .primary)
-                    Spacer()
-                    Button("Choose ISO…") {
-                        model.pickISO()
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(model.isoPath.isEmpty ? "Pick SLUS-20184 .iso now, or choose on first launch" : model.isoPath)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .foregroundStyle(model.isoPath.isEmpty ? .secondary : .primary)
+                        Spacer()
+                        Button("Choose ISO…") {
+                            model.pickISO()
+                        }
+                        .disabled(model.isBusy)
                     }
-                    .disabled(model.isBusy)
+                    Toggle("Clean temporary build files after packaging", isOn: $model.cleanAfterBuild)
+                        .disabled(model.isBusy)
                 }
                 .padding(6)
             }
@@ -133,6 +137,7 @@ final class BuilderModel: ObservableObject {
     @Published var hasDecomp = false
     @Published var isBusy = false
     @Published var appReady = false
+    @Published var cleanAfterBuild = true
     @Published var isoPath = ""
     @Published var statusText = ""
     @Published var logText = ""
@@ -211,8 +216,11 @@ final class BuilderModel: ObservableObject {
                 }
             }
 
-            appendLog("==> Configuring CMake...\n")
-            let cfgOk = await runShell("cmake -B build-mac -G Ninja -DRECVX_64BIT=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo")
+            appendLog("==> Configuring CMake (MinSizeRel)...\n")
+            let cfgOk = await runShell(
+                "cmake -B build-mac -G Ninja -DRECVX_64BIT=ON -DCMAKE_BUILD_TYPE=MinSizeRel " +
+                "-DCMAKE_C_FLAGS='-Osize' -DCMAKE_CXX_FLAGS='-Osize' -DCMAKE_EXE_LINKER_FLAGS='-Xlinker -dead_strip'"
+            )
             if !cfgOk {
                 finishBuild(success: false, message: "Configure failed")
                 return
@@ -227,6 +235,11 @@ final class BuilderModel: ObservableObject {
 
             appendLog("==> Packaging Code Veronica X.app...\n")
             let pkgOk = packageAppBundle()
+            if pkgOk && cleanAfterBuild {
+                appendLog("==> Cleaning temporary build-mac directory...\n")
+                let buildDir = URL(fileURLWithPath: repoRoot).appendingPathComponent("build-mac")
+                try? FileManager.default.removeItem(at: buildDir)
+            }
             finishBuild(success: pkgOk, message: pkgOk ? "Build complete" : "Packaging failed")
         }
     }
