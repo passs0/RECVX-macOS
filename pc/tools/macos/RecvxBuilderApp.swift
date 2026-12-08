@@ -59,6 +59,10 @@ struct ContentView: View {
                         Button("Choose ISO…") { model.pickISO() }
                             .disabled(model.isBusy)
                     }
+                    if !model.isoPath.isEmpty {
+                        Toggle("Bundle ISO inside .app (can delete original ISO afterwards)", isOn: $model.bundleISO)
+                            .disabled(model.isBusy)
+                    }
                     HStack {
                         Text("Cover Art:")
                             .frame(width: 72, alignment: .leading)
@@ -195,6 +199,7 @@ final class BuilderModel: ObservableObject {
     @Published var isBusy = false
     @Published var appReady = false
     @Published var cleanAfterBuild = true
+    @Published var bundleISO = true
     @Published var resScale = 4
     @Published var antiAliasing = 2
     @Published var modernControls = false
@@ -379,6 +384,20 @@ final class BuilderModel: ObservableObject {
             try? fm.copyItem(at: licensesDir, to: destLicenses)
         }
 
+        let destISO = resDir.appendingPathComponent("game.iso")
+        if !isoPath.isEmpty && bundleISO {
+            appendLog("==> Bundling game.iso into .app...\n")
+            do {
+                if fm.fileExists(atPath: destISO.path) {
+                    try fm.removeItem(at: destISO)
+                }
+                try fm.copyItem(atPath: isoPath, toPath: destISO.path)
+            } catch {
+                appendLog("ISO bundling error: \(error.localizedDescription)\n")
+                return false
+            }
+        }
+
         let defaultCover = root.appendingPathComponent("pc/tools/macos/cover.png")
         let chosenCover = coverPath.isEmpty ? defaultCover : URL(fileURLWithPath: coverPath)
         let icnsDest = resDir.appendingPathComponent("AppIcon.icns")
@@ -488,7 +507,7 @@ final class BuilderModel: ObservableObject {
             "battle_unlocked = \(enhancedGameplay ? 1 : 0)",
             "difficulty_select = \(enhancedGameplay ? 1 : 0)"
         ]
-        if !isoPath.isEmpty {
+        if !isoPath.isEmpty && !bundleISO {
             lines.append("iso = \(isoPath)")
         }
         try? (lines.joined(separator: "\n") + "\n").write(to: iniURL, atomically: true, encoding: .utf8)

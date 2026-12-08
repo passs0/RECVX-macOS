@@ -515,6 +515,19 @@ int main(int argc, char** argv)
 #endif
     config_load();
     parse_args(argc, argv);   /* command line overrides the saved settings */
+#ifdef __APPLE__
+    if (!iso_given && (!g_config.iso_path[0] || !SDL_GetPathInfo(g_config.iso_path, NULL))) {
+        const char* base = SDL_GetBasePath();
+        if (base) {
+            char bundled[1024];
+            SDL_snprintf(bundled, sizeof(bundled), "%s../Resources/game.iso", base);
+            if (SDL_GetPathInfo(bundled, NULL)) {
+                SDL_strlcpy(g_config.iso_path, bundled, sizeof(g_config.iso_path));
+                iso_given = 1;
+            }
+        }
+    }
+#endif
 #ifdef __ANDROID__
     g_config.fullscreen = 1, g_config.fullscreen_exclusive = 0;   /* the whole screen, immersive (SDL) */
 #endif
