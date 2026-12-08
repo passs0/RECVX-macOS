@@ -27,6 +27,7 @@
 #ifndef _WIN32
 #include <sys/mman.h>
 #ifdef __APPLE__
+#include <mach/mach.h>
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
 #ifndef MAP_FIXED_NOREPLACE
@@ -241,11 +242,22 @@ void ps2_memory_init(void)
             const struct load_command* cmd = (const struct load_command*)lc;
             if (cmd->cmd == LC_SEGMENT_64) {
                 const struct segment_command_64* seg = (const struct segment_command_64*)lc;
+                uintptr_t page = (uintptr_t)sysconf(_SC_PAGESIZE);
                 if (strcmp(seg->segname, "__DATA_CONST") == 0 && seg->vmsize > 0) {
-                    uintptr_t page = (uintptr_t)sysconf(_SC_PAGESIZE);
                     uintptr_t a = (uintptr_t)(seg->vmaddr + slide) & ~(page - 1);
-                    uintptr_t e = (uintptr_t)(seg->vmaddr + slide + seg->vmsize);
+                    uintptr_t e = ((uintptr_t)(seg->vmaddr + slide + seg->vmsize) + page - 1) & ~(page - 1);
                     if (mprotect((void*)a, e - a, PROT_READ | PROT_WRITE) != 0) perror("mprotect(__DATA_CONST)");
+                } else if (strcmp(seg->segname, "__TEXT") == 0) {
+                    const struct section_64* sec = (const struct section_64*)(seg + 1);
+                    for (uint32_t j = 0; j < seg->nsects; j++) {
+                        if ((strcmp(sec[j].sectname, "__const") == 0 || strcmp(sec[j].sectname, "__cstring") == 0) && sec[j].size > 0) {
+                            uintptr_t a = (uintptr_t)(sec[j].addr + slide) & ~(page - 1);
+                            uintptr_t e = ((uintptr_t)(sec[j].addr + slide + sec[j].size) + page - 1) & ~(page - 1);
+                            kern_return_t kr = vm_protect(mach_task_self(), (vm_address_t)a, (vm_size_t)(e - a), FALSE,
+                                                          VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
+                            if (kr != KERN_SUCCESS) fprintf(stderr, "vm_protect(%s): %d\n", sec[j].sectname, kr);
+                        }
+                    }
                 }
             }
             lc += cmd->cmdsize;

@@ -260,7 +260,10 @@ add_executable(recvx ${LAYOUT_PAD_SRC} ${RECVX_RES} $<TARGET_OBJECTS:recvx_game>
 endif()
 target_link_libraries(recvx PRIVATE imgui SDL3::SDL3 miniupnpc::miniupnpc natpmp monocypher zstd_dec m)
 if(APPLE)
-    target_link_options(recvx PRIVATE $<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:-Xlinker;-dead_strip>)
+    target_link_options(recvx PRIVATE
+        -Wl,-sectalign,__TEXT,__const,0x4000
+        -Wl,-sectalign,__TEXT,__cstring,0x4000
+        $<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:-Xlinker;-dead_strip>)
 endif()
 if(WIN32)
     target_link_libraries(recvx PRIVATE ws2_32 pthread shell32 dwmapi)   # co-op UDP (src/net); clock_gettime (winpthreads); borderless corners (settings.c)
