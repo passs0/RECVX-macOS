@@ -98,11 +98,14 @@ struct ContentView: View {
                     }
 
                     HStack(spacing: 20) {
-                        Toggle("Modern Controls", isOn: $model.modernControls)
-                        Toggle("Fullscreen (Game Mode)", isOn: $model.startFullscreen)
+                        Toggle("Modern Controls & Aim Snap", isOn: $model.modernControls)
+                        Toggle("Enhanced Gameplay QoL", isOn: $model.enhancedGameplay)
                     }
 
-                    Toggle("Clean temporary build files after packaging", isOn: $model.cleanAfterBuild)
+                    HStack(spacing: 20) {
+                        Toggle("Fullscreen (Game Mode)", isOn: $model.startFullscreen)
+                        Toggle("Clean build cache", isOn: $model.cleanAfterBuild)
+                    }
                 }
                 .disabled(model.isBusy)
                 .padding(6)
@@ -183,7 +186,8 @@ final class BuilderModel: ObservableObject {
     @Published var cleanAfterBuild = true
     @Published var resScale = 4
     @Published var antiAliasing = 2
-    @Published var modernControls = true
+    @Published var modernControls = false
+    @Published var enhancedGameplay = false
     @Published var startFullscreen = true
     @Published var isoPath = ""
     @Published var outputDir = "/Applications"
@@ -404,7 +408,17 @@ final class BuilderModel: ObservableObject {
             "fullscreen = \(startFullscreen ? 1 : 0)",
             "fixed_cam_controls = \(modernControls ? 2 : 0)",
             "tps_pad_controls = \(modernControls ? 1 : 0)",
-            "tps_auto_aim = \(modernControls ? 1 : 0)"
+            "tps_auto_aim = \(modernControls ? 1 : 0)",
+            "skip_doors = \(enhancedGameplay ? 1 : 0)",
+            "skip_intro = \(enhancedGameplay ? 1 : 0)",
+            "quick_knife = \(enhancedGameplay ? 1 : 0)",
+            "weapon_shortcuts = \(enhancedGameplay ? 1 : 0)",
+            "head_blowoff = \(enhancedGameplay ? 1 : 0)",
+            "auto_stairs = \(enhancedGameplay ? 1 : 0)",
+            "rifle_stack = \(enhancedGameplay ? 1 : 0)",
+            "item_models = \(enhancedGameplay ? 1 : 0)",
+            "battle_unlocked = \(enhancedGameplay ? 1 : 0)",
+            "difficulty_select = \(enhancedGameplay ? 1 : 0)"
         ]
         if !isoPath.isEmpty {
             lines.append("iso = \(isoPath)")

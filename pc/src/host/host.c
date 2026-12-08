@@ -7,6 +7,7 @@
 #include "prof.h"
 #include "coop.h"
 #include "tps.h"
+#include "modern.h"
 #include "menu_mouse.h"
 #include "lobby.h"
 #include "bindings.h"
@@ -474,12 +475,23 @@ int main(int argc, char** argv)
     g_config.fps_limit = 2;
 #endif
 #ifdef __APPLE__
-    /* macOS defaults: 4x internal resolution, SMAA, debanding, modern twin-stick TPS gamepad controls, and aim snap */
+    /* macOS defaults: graphics/performance enhancements on; gameplay & control enhancements off (original PS2 behavior, toggleable in F1) */
     g_config.scale = 4;
     g_config.anti_aliasing = 2;
     g_config.dithering = 2;
-    g_tps.pad_modern = 1;
-    g_tps.auto_aim = 1;
+    g_modern_on = 0;
+    g_tps.pad_modern = 0;
+    g_tps.auto_aim = 0;
+    g_config.skip_doors = 0;
+    g_config.skip_intro = 0;
+    g_config.quick_knife = 0;
+    g_config.weapon_shortcuts = 0;
+    g_config.head_blowoff = 0;
+    g_config.auto_stairs = 0;
+    g_config.rifle_stack = 0;
+    g_config.item_models = 0;
+    g_config.battle_unlocked = 0;
+    g_config.difficulty_select = 0;
 #endif
     menu_defaults_capture();   /* the settings' defaults, before the command line and recvx.ini (the new menu's Default) */
 #ifdef __ANDROID__
