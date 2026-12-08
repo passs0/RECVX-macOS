@@ -60,6 +60,17 @@ struct ContentView: View {
                             .disabled(model.isBusy)
                     }
                     HStack {
+                        Text("Cover Art:")
+                            .frame(width: 72, alignment: .leading)
+                        Text(model.coverPath.isEmpty ? "Default bundled icon" : model.coverPath)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .foregroundStyle(model.coverPath.isEmpty ? .secondary : .primary)
+                        Spacer()
+                        Button("Choose Art…") { model.pickCover() }
+                            .disabled(model.isBusy)
+                    }
+                    HStack {
                         Text("Install to:")
                             .frame(width: 72, alignment: .leading)
                         Text(model.outputDir)
@@ -190,6 +201,7 @@ final class BuilderModel: ObservableObject {
     @Published var enhancedGameplay = false
     @Published var startFullscreen = true
     @Published var isoPath = ""
+    @Published var coverPath = ""
     @Published var outputDir = "/Applications"
     @Published var statusText = ""
     @Published var logText = ""
@@ -233,6 +245,16 @@ final class BuilderModel: ObservableObject {
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url {
             isoPath = url.path
+        }
+    }
+
+    func pickCover() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose Cover Art Image (PNG, JPG, ICNS)"
+        panel.allowedContentTypes = [.png, .jpeg, .icns, .image]
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url {
+            coverPath = url.path
         }
     }
 
@@ -357,6 +379,12 @@ final class BuilderModel: ObservableObject {
             try? fm.copyItem(at: licensesDir, to: destLicenses)
         }
 
+        let defaultCover = root.appendingPathComponent("pc/tools/macos/cover.png")
+        let chosenCover = coverPath.isEmpty ? defaultCover : URL(fileURLWithPath: coverPath)
+        let icnsDest = resDir.appendingPathComponent("AppIcon.icns")
+        let hasIcon = generateIcns(from: chosenCover, to: icnsDest)
+        let iconEntry = hasIcon ? "\n    <key>CFBundleIconFile</key>\n    <string>AppIcon</string>" : ""
+
         let version = readProjectVersion()
         let plist = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -376,7 +404,7 @@ final class BuilderModel: ObservableObject {
             <key>CFBundleShortVersionString</key>
             <string>\(version)</string>
             <key>CFBundleVersion</key>
-            <string>\(version)</string>
+            <string>\(version)</string>\(iconEntry)
             <key>NSHighResolutionCapable</key>
             <true/>
         </dict>
@@ -390,6 +418,46 @@ final class BuilderModel: ObservableObject {
         try? signProc.run()
         signProc.waitUntilExit()
         return true
+    }
+
+    private func generateIcns(from source: URL, to outputIcns: URL) -> Bool {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: source.path) else { return false }
+        if source.pathExtension.lowercased() == "icns" {
+            try? fm.removeItem(at: outputIcns)
+            return (try? fm.copyItem(at: source, to: outputIcns)) != nil
+        }
+
+        let tmpDir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: tmpDir) }
+        try? fm.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+
+        let squarePNG = tmpDir.appendingPathComponent("square.png")
+        let iconset = tmpDir.appendingPathComponent("AppIcon.iconset")
+        try? fm.createDirectory(at: iconset, withIntermediateDirectories: true)
+
+        func runTool(_ path: String, _ args: [String]) -> Bool {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: path)
+            p.arguments = args
+            p.standardOutput = FileHandle.nullDevice
+            p.standardError = FileHandle.nullDevice
+            guard (try? p.run()) != nil else { return false }
+            p.waitUntilExit()
+            return p.terminationStatus == 0
+        }
+
+        guard runTool("/usr/bin/sips", ["-s", "format", "png", "-z", "1024", "1024", source.path, "--out", squarePNG.path]) else {
+            return false
+        }
+        for size in [16, 32, 64, 128, 256, 512] {
+            let s1 = iconset.appendingPathComponent("icon_\(size)x\(size).png").path
+            let s2 = iconset.appendingPathComponent("icon_\(size)x\(size)@2x.png").path
+            _ = runTool("/usr/bin/sips", ["-z", "\(size)", "\(size)", squarePNG.path, "--out", s1])
+            _ = runTool("/usr/bin/sips", ["-z", "\(size * 2)", "\(size * 2)", squarePNG.path, "--out", s2])
+        }
+        try? fm.removeItem(at: outputIcns)
+        return runTool("/usr/bin/iconutil", ["-c", "icns", iconset.path, "-o", outputIcns.path])
     }
 
     private func writeInitialConfig() {
