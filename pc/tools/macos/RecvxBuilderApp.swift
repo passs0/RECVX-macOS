@@ -110,7 +110,7 @@ final class BuilderModel: ObservableObject {
     }
 
     private var appBundleURL: URL {
-        outputDir.appendingPathComponent("Code Veronica X.app")
+        outputDir.appendingPathComponent("Resident Evil Code - Veronica X.app")
     }
 
     private var buildPathEnv: String {
@@ -140,7 +140,7 @@ final class BuilderModel: ObservableObject {
 
     func pickOutputDir() {
         let panel = NSOpenPanel()
-        panel.title = "Choose Destination Folder for Code Veronica X.app"
+        panel.title = "Choose Destination Folder for Resident Evil Code - Veronica X.app"
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
@@ -270,7 +270,7 @@ final class BuilderModel: ObservableObject {
             pathEnv: snapshot.pathEnv
         )
 
-        setStatus("Compiling Code Veronica X…")
+        setStatus("Compiling Resident Evil Code: Veronica X…")
         appendLog("==> Building recvx...\n")
         try await runShell("cmake --build build-mac --target recvx", repoRoot: snapshot.repoRoot, pathEnv: snapshot.pathEnv)
 
@@ -337,9 +337,9 @@ final class BuilderModel: ObservableObject {
             <key>CFBundleIdentifier</key>
             <string>com.recvx.macos</string>
             <key>CFBundleName</key>
-            <string>Code Veronica X</string>
+            <string>Resident Evil Code: Veronica X</string>
             <key>CFBundleDisplayName</key>
-            <string>Code Veronica X</string>
+            <string>Resident Evil Code: Veronica X</string>
             <key>CFBundleExecutable</key>
             <string>recvx</string>
             <key>CFBundlePackageType</key>

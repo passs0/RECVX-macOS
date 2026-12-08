@@ -26,7 +26,7 @@
 
 ## Build and run
 
-Double-click **`MakeRecvxApp.command`** in Finder (or run it in Terminal) to open **RECVX Builder**, which checks your tools, builds the game, and packages **`Code Veronica X.app`** without Xcode:
+Double-click **`MakeRecvxApp.command`** in Finder (or run it in Terminal) to open **RECVX Builder**, which checks your tools, builds the game, and packages **`Resident Evil Code - Veronica X.app`** without Xcode:
 
 ```zsh
 git clone --recursive https://github.com/passs0/recvx-enhanced-port.git
