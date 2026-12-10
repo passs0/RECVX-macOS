@@ -1,11 +1,15 @@
-<h1 align="center">recvx-enhanced-port (macOS)</h1>
+<p align="center">
+  <img src="pc/tools/macos/cover.png" width="160" alt="Resident Evil Code: Veronica X Cover" />
+</p>
+
+<h1 align="center">RECVX-macOS</h1>
 
 <p align="center">
-  Native macOS port of <em>Resident Evil Code: Veronica X</em> (PS2), built from the community decompilation with modern cameras, high-resolution rendering, randomizers, and online co-op.
+  Native macOS port of <em>Resident Evil Code: Veronica X</em> (PS2) with RECVX Builder, high-res rendering, modern cameras, randomizers, and online co-op.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%26%20Intel-black?logo=apple" alt="macOS" />
+  <img src="https://img.shields.io/badge/macOS-14.0%2B%20%7C%20Apple%20Silicon%20%26%20Intel-black?logo=apple" alt="macOS 14.0+" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" /></a>
 </p>
 
@@ -13,24 +17,22 @@
 
 ## What it does
 
-- **Graphics and camera:** Widescreen support, up to 8x internal resolution, anti-aliasing, Smoother Motion frame interpolation, optional HUD, PCSX2 HD texture packs, and three camera modes (Fixed, Over Shoulder, First Person).
-- **Gameplay and randomizers:** Quick knife, weapon shortcuts, door-skip options, built-in BioRand seed generator with spoiler log, enemy randomizer, and custom character/cutscene cast swaps.
-- **Online co-op:** Two-player co-op over LAN or the internet via room codes, with automatic direct/relay connection and cross-play with other builds of the same version.
-- **Imports and languages:** Optional character, voice, and language imports from your own copies of *Resident Evil Outbreak File #2*, *Umbrella Chronicles*, *Darkside Chronicles*, and *Code: Veronica* (Dreamcast).
+- **RECVX Builder (`MakeRecvxApp.command`):** Native Swift macOS app builder that checks dependencies, compiles the port without Xcode, bundles cover-art icons, strips binary size (`-Osize`, `strip -rSTx`), and packages **`Resident Evil Code - Veronica X.app`** in `/Applications` (with the ISO bundled inside by default so you can delete the original `.iso`).
+- **macOS display & input polish:** Retina-aware scaling, auto-hiding cursor, `F11` native fullscreen, original PS2 defaults for non-graphics enhancements, and OTS aim snap when Aim Assist is enabled.
+- **Graphics & cameras:** Widescreen support, up to `8×` internal resolution, anti-aliasing, Smoother Motion frame interpolation, optional HUD, PCSX2 HD texture packs, and three camera modes (Fixed, Over Shoulder, First Person).
+- **Randomizers & online co-op:** Quick knife, weapon shortcuts, door-skip options, built-in BioRand seed generator with spoiler log, enemy/cast randomizers, and two-player co-op over LAN or internet room codes.
+- **Asset imports:** Optional character, voice, and language imports from your own copies of *Resident Evil Outbreak File #2*, *Umbrella Chronicles*, *Darkside Chronicles*, and *Code: Veronica* (Dreamcast).
 
-## What you need
+## Supported ISO
 
-- Your own legally obtained PS2 disc image of *Resident Evil Code: Veronica X*, US release (**SLUS-20184**), as an `.iso` file. No game data is included.
-- macOS 14+ (Apple Silicon or Intel, 64-bit) with OpenGL 3.3 support.
-- Xcode Command Line Tools (`xcode-select --install` — full Xcode is **not** required), plus CMake and Ninja (`brew install cmake ninja`, or installable inside the builder).
+Provide your own legally dumped PS2 disc image of *Resident Evil Code: Veronica X*, US release (**SLUS-20184**), as an `.iso` file. No game data is included.
 
-## Build and run
+## Install
 
-Double-click **`MakeRecvxApp.command`** in Finder (or run it in Terminal) to open **RECVX Builder**, which checks your tools, builds the game, and packages **`Resident Evil Code - Veronica X.app`** without Xcode:
+Requires macOS 14.0+ (Apple Silicon or Intel, OpenGL 3.3+), Xcode Command Line Tools (`xcode-select --install`), plus CMake and Ninja (`brew install cmake ninja`, or installable inside RECVX Builder):
 
 ```zsh
-git clone --recursive https://github.com/passs0/recvx-enhanced-port.git
-cd recvx-enhanced-port
+git clone --recursive https://github.com/passs0/RECVX-macOS.git && cd RECVX-macOS
 ./MakeRecvxApp.command
 ```
 
@@ -43,9 +45,17 @@ strip -rSTx build/pc/recvx
 ./build/pc/recvx /path/to/SLUS-20184.iso
 ```
 
-If you omit the `.iso` path, a file picker asks for it on first launch and saves the path in `save/recvx.ini`.
+*(If you omit the `.iso` path on CLI launch, a file picker asks for it on first launch and saves the path in `save/recvx.ini`.)*
 
-**Hotkeys:** `F1` settings overlay, `F2` cheats and tools, `F3` co-op window, `F5` cycle camera mode, `F8` BioRand spoiler log, `F9` import window, `F11` fullscreen.
+## Controls & Shortcuts
+
+- **`F1`:** Settings overlay
+- **`F2`:** Cheats and tools
+- **`F3`:** Co-op window
+- **`F5`:** Cycle camera mode
+- **`F8`:** BioRand spoiler log
+- **`F9`:** Import window
+- **`F11`:** Toggle fullscreen
 
 ## Documentation
 
@@ -58,10 +68,9 @@ If you omit the `.iso` path, a file picker asks for it on first launch and saves
 
 ## Credits
 
-- **[aikatore/recvx-enhanced-port](https://github.com/aikatore/recvx-enhanced-port)** — upstream PC/Android enhanced port.
-- **[AshfordFamily/recvx-decomp](https://github.com/AshfordFamily/recvx-decomp)** — underlying PS2 decompilation (MIT).
+- Upstream [aikatore/recvx-enhanced-port](https://github.com/aikatore/recvx-enhanced-port) and [AshfordFamily/recvx-decomp](https://github.com/AshfordFamily/recvx-decomp).
 - **Libraries:** [SDL 3](https://github.com/libsdl-org/SDL), [Dear ImGui](https://github.com/ocornut/imgui), [miniupnpc and libnatpmp](https://github.com/miniupnp), [Monocypher](https://github.com/LoupVaillant/Monocypher), [zstd](https://github.com/facebook/zstd), [xxHash](https://github.com/Cyan4973/xxHash), and [bcdec](https://github.com/iOrange/bcdec) (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
-- Built with [Google Antigravity](https://antigravity.google) — macOS port and repository cleanup on top of upstream `recvx-enhanced-port`, steered and tested by hand.
+- Built with [Google Antigravity](https://antigravity.google) — macOS RECVX Builder, Retina/fullscreen/input polish, and ISO bundling on top of upstream `recvx-enhanced-port`, steered and playtested by hand.
 
 ## License
 
