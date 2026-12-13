@@ -54,6 +54,11 @@ struct Frame {
     float pt[3]; int pt_flags;               /* stream_point */
     TpsHud hud;                              /* the HUD as of this frame (stream_hud) */
     int fade;                                /* pc_frame_fade: the picture shows through a screen fade */
+    int menu;                                /* pc_frame_menu: a menu task runs (no bloom) */
+    float* lset; size_t nlset, clset;        /* per-pixel lighting: light sets, STREAM_LSET floats each */
+    float* fset; size_t nfset, cfset;        /* Enhanced fog: fog sets, STREAM_FSET floats each */
+    float fx[STREAM_FX];                     /* ... and the frame's projection and lights */
+    float aofog[STREAM_FSET]; int aofog_ok;  /* the frame's first fog, for the AO */
     /* filled by the render thread when executed */
     Group* g; size_t ng, cg;
     Inst* in; size_t nin, cin;
@@ -145,11 +150,69 @@ static Frame* recording(void)
         SDL_UnlockMutex(mtx);
         prof_pop();
         rec->nev = rec->npool = 0;
+        rec->nlset = rec->nfset = 0;
+        rec->aofog_ok = 0;
+        memset(rec->fx, 0, sizeof(rec->fx));
         rec->partial = 0;
         rec->continuation = continuation_next;
         continuation_next = 0;
     }
     return rec;
+}
+
+uint32_t stream_light_set(const float* set)
+{
+    Frame* f = recording();
+    if (f->nlset && !memcmp(f->lset + (f->nlset - 1) * STREAM_LSET, set, STREAM_LSET * sizeof(float))) return (uint32_t)f->nlset;
+    if (f->nlset >= STREAM_LSET_MAX) return 0;
+    GROW(f->lset, f->nlset * STREAM_LSET, f->clset, STREAM_LSET);
+    memcpy(f->lset + f->nlset * STREAM_LSET, set, STREAM_LSET * sizeof(float));
+    return (uint32_t)++f->nlset;
+}
+
+uint32_t stream_fog_set(const float* set)
+{
+    Frame* f = recording();
+    if (f->nfset && !memcmp(f->fset + (f->nfset - 1) * STREAM_FSET, set, STREAM_FSET * sizeof(float))) return (uint32_t)f->nfset;
+    for (size_t i = 0; i + 1 < f->nfset; i++)
+        if (!memcmp(f->fset + i * STREAM_FSET, set, STREAM_FSET * sizeof(float))) return (uint32_t)i + 1;
+    if (f->nfset >= STREAM_FSET_MAX) return 0;
+    GROW(f->fset, f->nfset * STREAM_FSET, f->cfset, STREAM_FSET);
+    memcpy(f->fset + f->nfset * STREAM_FSET, set, STREAM_FSET * sizeof(float));
+    return (uint32_t)++f->nfset;
+}
+
+void stream_fog_ao(const float* set)
+{
+    Frame* f = recording();
+    if (f->aofog_ok) return;
+    memcpy(f->aofog, set, sizeof(f->aofog));
+    f->aofog_ok = 1;
+}
+
+void stream_fog_view(const float* proj)
+{
+    Frame* f = recording();
+    memcpy(f->fx + 4, proj, 4 * sizeof(float));
+    f->fx[8] = proj[4]; f->fx[9] = proj[5];
+}
+
+void stream_fog_light(const float* light)
+{
+    Frame* f = recording();
+    int n = (int)f->fx[0];
+    for (int k = 0; k < n; k++) {
+        const float* o = f->fx + 12 + 8 * k;
+        if (o[0] == light[0] && o[1] == light[1] && o[2] == light[2]) return;
+    }
+    if (n >= STREAM_FX_LIGHTS) return;
+    memcpy(f->fx + 12 + 8 * n, light, 8 * sizeof(float));
+    f->fx[0] = (float)(n + 1);
+}
+
+void stream_fog_flash(const float* flash)
+{
+    memcpy(recording()->fx + 76, flash, 16 * sizeof(float));
 }
 
 static void push_ev(int kind, int reg, uint32_t len, uint64_t v)
@@ -441,7 +504,10 @@ void stream_submit(void)
     extern int gs_take_view_change(void);
     extern void pc_view_changed(void);
     extern uint64_t pc_frame_view(float view[6], float cam[STREAM_CAM]);
+    extern int pc_frame_menu(void);
     recording()->scene = pc_frame_view(rec->view, rec->cam);
+    rec->menu = pc_frame_menu();
+    { extern void pc_light_frame(void); pc_light_frame(); }   /* the flashlight's button (light_glue.c) */
     memcpy(rec->pt, point, sizeof(point));
     rec->pt_flags = point_flags;
     point_flags = 0;
@@ -643,6 +709,11 @@ void stream_exec(Frame* f)
     f->nep = 0;
     te.dirty = te.hard = 0; te_key();
     hdpack_frame(f->fade);
+    gs_post_frame(f->menu);
+    gs_light_sets(f->lset, f->nlset);
+    gs_fog_sets(f->fset, f->nfset, f->fx);
+    gs_ao_frame(f->cam);
+    gs_ao_fog(f->aofog_ok ? f->aofog : NULL);
     aa_split(f);
     gs_scene_begin(f->aa_ev != NOEV);
     for (size_t i = 0; i < f->nev; i++) {
@@ -1400,6 +1471,12 @@ void stream_replay(const Frame* r, float t)
     ntex_state_save(ntex_end);
     ntex_state_restore(r->ntex_start);
     gs_replaying = 1;
+    {   /* the in-between camera: native vertices blend linearly in view space, so the blend of the two cameras */
+        const float *q = nat_prev_frame ? nat_prev_frame->cam : NULL, *c = r->cam;
+        float m[12];
+        for (int k = 0; k < 12; k++) m[k] = q && q[12] != 0.0f && c[12] != 0.0f ? q[k] + (c[k] - q[k]) * t : c[k];
+        gs_image_cam(m);
+    }
     gs_replay_begin();
     int in_def = 0;
     size_t ei = 0;

@@ -34,13 +34,43 @@ static double display_hz(void)
     return m && m->refresh_rate > 1.0f ? m->refresh_rate : 60.0;
 }
 
+/* ProMotion / G-SYNC / FreeSync (g_config.vrr): cap just below the display ceiling so every present
+   stays inside the variable refresh range (ported from camybiohazard/Project-Veronica). */
+static double vrr_ceiling(double hz)
+{
+    double margin = hz * 0.025;
+    return hz - (margin < 3.0 ? 3.0 : margin);
+}
+
 /* images per second: the display's refresh, or the "Frame rate limit" below it */
-static double present_hz(void)
+static double present_hz_for(double hz, int vrr)
 {
     static const int fps_limits[] = { 0, 30, 60, 90, 120, 144 };   /* settings.c names */
-    double hz = display_hz();
     int lim = g_config.fps_limit > 0 && g_config.fps_limit < 6 ? fps_limits[g_config.fps_limit] : 0;
-    return lim && lim < hz ? lim : hz;
+    double rate = lim && lim < hz ? lim : hz;
+    if (vrr) {
+        double top = vrr_ceiling(hz);
+        if (rate > top) rate = top;
+    }
+    return rate;
+}
+
+static double present_hz(void)
+{
+    return present_hz_for(display_hz(), g_config.vrr);
+}
+
+static void vrr_log(int vrr, double hz, double rate)
+{
+    static int last_vrr = -1;
+    static double last_hz = -1, last_rate = -1;
+    if (last_vrr == vrr && last_hz == hz && last_rate == rate) return;
+    last_vrr = vrr; last_hz = hz; last_rate = rate;
+    if (vrr)
+        host_log("vrr: frame pacing enabled, display %.2f Hz, images capped at %.2f per second, vsync %s\n",
+                 hz, rate, g_config.vsync ? "on" : "off");
+    else
+        host_log("vrr: off, images at %.2f per second (display %.2f Hz)\n", rate, hz);
 }
 
 double render_present_hz(void) { return present_hz(); }   /* (gs_gl.c drs_update) */
@@ -189,14 +219,18 @@ void render_loop(void)
             now = SDL_GetTicksNS();
         }
         {
+            double hz = display_hz();
+            int vrr = g_config.vrr;
+            double rate = present_hz_for(hz, vrr);
+            vrr_log(vrr, hz, rate);
             /* With a display rate that is a whole multiple of the game's (60/120/240 Hz), step by
                refreshes: t = 1/n, 2/n, ... 1, evenly spaced however the game thread's frame
                delivery jitters against vsync. Otherwise by time since arrival. */
-            double n = period * 1e-9 * present_hz();
-            uint64_t tick = (uint64_t)(1e9 / present_hz());
+            double n = period * 1e-9 * rate;
+            uint64_t tick = (uint64_t)(1e9 / rate);
             float t;
             uint64_t swap;
-            int stepped = g_config.vsync && n > 1.5 && fabs(n - floor(n + 0.5)) < 0.1;
+            int stepped = g_config.vsync && !vrr && n > 1.5 && fabs(n - floor(n + 0.5)) < 0.1;
             if (!interp) t = 1.0f;
             else if (fixed_t > 0.0f) t = shown ? 1.0f : fixed_t;
             else if (stepped) t = (float)((shown + 1) / floor(n + 0.5));
@@ -247,7 +281,7 @@ void render_loop(void)
                 overlay_hud(stream_hud(cur), t);   /* the HUD too: the frame's, at its t */
             }
             t0 = perf_every > 0 ? SDL_GetTicksNS() : 0;
-            swap = gs_present(cur, t);
+            swap = gs_present(cur, t, vrr ? tick : 0);
             if (perf_every > 0) {
                 perf.pres_ns += perf_ns(t0) - swap; perf.swap_ns += swap; perf.images++; perf.inb += t < 1.0f;
                 if (swap > perf.swap_max) perf.swap_max = swap;

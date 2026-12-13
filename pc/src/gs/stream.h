@@ -23,6 +23,20 @@ void     stream_movie(uint32_t tbp, int index);    /* movie frame index is the t
 enum { STREAM_PT_FRONT = 1, STREAM_PT_BEHIND = 2 };
 void     stream_point(float x, float y, float w, int flags);
 void     stream_submit(void);                       /* end of frame (buffer swap) */
+/* per-pixel lighting: a light set, STREAM_LSET floats, into the frame; returns its number for NativeVertex.light */
+#define  STREAM_LSET 104
+#define  STREAM_LSET_MAX 4095
+uint32_t stream_light_set(const float* set);
+/* Enhanced fog: a fog set, STREAM_FSET floats (the game's fog table, 128, then density and 3 unused), into the frame */
+#define  STREAM_FSET 132
+#define  STREAM_FSET_MAX 15
+uint32_t stream_fog_set(const float* set);
+#define  STREAM_FX 92
+#define  STREAM_FX_LIGHTS 8
+void     stream_fog_ao(const float* set);       /* STREAM_FSET floats: the frame's first fog (AO fades in it) */
+void     stream_fog_view(const float* proj);     /* 6 floats: centre x, y, kx, ky, a, b */
+void     stream_fog_light(const float* light);   /* 8 floats; the same position again: skipped */
+void     stream_fog_flash(const float* flash);   /* 16 floats (light_glue.c pc_flash_light) */
 #define  STREAM_CAM 20                              /* view_glue.c pc_frame_view: the frame's camera and projection */
 void     stream_download(void* dst, uint32_t len);  /* StoreImage: waits for the pixels */
 uint64_t stream_game_frames(void);

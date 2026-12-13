@@ -158,10 +158,27 @@ uint32_t pc_menu_tag(unsigned int prim, int n, const NativeVertex* v, const Nati
     return (h & ~3u) | 2;
 }
 
+/* Room parts every camera hides that third person and the hor+ margins must not draw either:
+   unused copies that z-fight with the real part (ported from camybiohazard/Project-Veronica). */
+static const struct { signed char stg, rom; short parts, part; } unused_parts[] = {
+    { 9, 10, 110, 66 },   /* Antarctic Base, pipe corridor: a dark copy just behind the elevator door */
+};
+static int pc_part_unused(const void* obj)
+{
+    int i = (int)((const NJS_CNK_OBJECT*)obj - rom->mdl.objP);
+    for (unsigned k = 0; k < sizeof(unused_parts) / sizeof(unused_parts[0]); k++)
+        if (sys->stg_no == unused_parts[k].stg && sys->rom_no == unused_parts[k].rom &&
+            (int)rom->mdl.obj_num == unused_parts[k].parts && i == unused_parts[k].part) return 1;
+    return 0;
+}
+
+#include "../include/pc_rules.h"
+int pc_frame_menu(void) { return !pc_post_bloom(sys->tk_flg, sys->ts_flg); }
+
 int pc_is_room_object(const void* obj)
 {
     const NJS_CNK_OBJECT* o = (const NJS_CNK_OBJECT*)obj;
-    return rom->mdl.objP && o >= rom->mdl.objP && o < rom->mdl.objP + rom->mdl.obj_num;
+    return rom->mdl.objP && o >= rom->mdl.objP && o < rom->mdl.objP + rom->mdl.obj_num && !pc_part_unused(obj);
 }
 
 /* hor+ widescreen with a fixed camera (ps2_NinjaCnk.c pc_show_hidden): is a room part the cut

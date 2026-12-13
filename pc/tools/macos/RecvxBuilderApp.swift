@@ -70,6 +70,11 @@ final class BuilderModel: ObservableObject {
 
     @Published var resolution: RecvxResolutionOption = .x4
     @Published var antiAliasing: RecvxAntiAliasingOption = .smaa
+    @Published var metalFX: Bool = true
+    @Published var metalFrameGen: Bool = true
+    @Published var hdrOutput: Bool = false
+    @Published var vrrPacing: Bool = true
+    @Published var enhancedLighting: Bool = true
     @Published var smootherMotion: Bool = true
     @Published var fullscreen: Bool = true
     @Published var modernControls: Bool = false
@@ -169,6 +174,11 @@ final class BuilderModel: ObservableObject {
             customCover: customCover,
             resScale: resolution.rawValue,
             antiAliasing: antiAliasing.rawValue,
+            metalFX: metalFX,
+            metalFrameGen: metalFrameGen,
+            hdrOutput: hdrOutput,
+            vrrPacing: vrrPacing,
+            enhancedLighting: enhancedLighting,
             smootherMotion: smootherMotion,
             fullscreen: fullscreen,
             modernControls: modernControls,
@@ -349,11 +359,15 @@ final class BuilderModel: ObservableObject {
             <key>CFBundleVersion</key>
             <string>\(version)</string>\(iconEntry)
             <key>LSMinimumSystemVersion</key>
-            <string>12.0</string>
+            <string>13.0</string>
             <key>NSHighResolutionCapable</key>
             <true/>
             <key>LSApplicationCategoryType</key>
             <string>public.app-category.games</string>
+            <key>LSSupportsGameMode</key>
+            <true/>
+            <key>GCSupportsGameMode</key>
+            <true/>
         </dict>
         </plist>
         """
@@ -421,6 +435,25 @@ final class BuilderModel: ObservableObject {
             "scale = \(snapshot.resScale)",
             "anti_aliasing = \(snapshot.antiAliasing)",
             "dithering = 2",
+            "metalfx = \(snapshot.metalFX ? 1 : 0)",
+            "metal_framegen = \(snapshot.metalFrameGen ? 1 : 0)",
+            "hdr = \(snapshot.hdrOutput ? 1 : 0)",
+            "vrr = \(snapshot.vrrPacing ? 1 : 0)",
+            "aniso = \(snapshot.enhancedLighting ? 4 : 0)",
+            "lighting = \(snapshot.enhancedLighting ? 1 : 0)",
+            "light_pixel = \(snapshot.enhancedLighting ? 1 : 0)",
+            "light_falloff = \(snapshot.enhancedLighting ? 1 : 0)",
+            "light_soft = \(snapshot.enhancedLighting ? 1 : 0)",
+            "flashlight = \(snapshot.enhancedLighting ? 1 : 0)",
+            "flash_shadow = \(snapshot.enhancedLighting ? 1 : 0)",
+            "mat_shine = \(snapshot.enhancedLighting ? 1 : 0)",
+            "wet = \(snapshot.enhancedLighting ? 1 : 0)",
+            "fog_style = \(snapshot.enhancedLighting ? 1 : 0)",
+            "fog_glow = \(snapshot.enhancedLighting ? 1 : 0)",
+            "fog_beam = \(snapshot.enhancedLighting ? 1 : 0)",
+            "ao = \(snapshot.enhancedLighting ? 1 : 0)",
+            "bloom = \(snapshot.enhancedLighting ? 1 : 0)",
+            "grading = \(snapshot.enhancedLighting ? 1 : 0)",
             "interpolate = \(snapshot.smootherMotion ? 1 : 0)",
             "fullscreen = \(snapshot.fullscreen ? 1 : 0)",
             "fixed_cam_controls = \(snapshot.modernControls ? 2 : 0)",
@@ -429,6 +462,7 @@ final class BuilderModel: ObservableObject {
             "skip_doors = \(snapshot.enhancedGameplay ? 1 : 0)",
             "skip_intro = \(snapshot.enhancedGameplay ? 1 : 0)",
             "quick_knife = \(snapshot.enhancedGameplay ? 1 : 0)",
+            "knife_always = \(snapshot.enhancedGameplay ? 1 : 0)",
             "weapon_shortcuts = \(snapshot.enhancedGameplay ? 1 : 0)",
             "head_blowoff = \(snapshot.enhancedGameplay ? 1 : 0)",
             "auto_stairs = \(snapshot.enhancedGameplay ? 1 : 0)",
@@ -517,6 +551,11 @@ private struct BuildSnapshot {
     let customCover: URL?
     let resScale: Int
     let antiAliasing: Int
+    let metalFX: Bool
+    let metalFrameGen: Bool
+    let hdrOutput: Bool
+    let vrrPacing: Bool
+    let enhancedLighting: Bool
     let smootherMotion: Bool
     let fullscreen: Bool
     let modernControls: Bool
@@ -575,6 +614,46 @@ struct ContentView: View {
                     Picker("Anti-Aliasing", selection: $model.antiAliasing) {
                         ForEach(RecvxAntiAliasingOption.allCases) { option in
                             Text(option.label).tag(option)
+                        }
+                    }
+                    Toggle(isOn: $model.metalFX) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("MetalFX Upscaling")
+                            Text("Apple MetalFX spatial upscaling from internal resolution to display")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Toggle(isOn: $model.metalFrameGen) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Metal Frame Gen & Pacing")
+                            Text("Metal-paced presentation with MetalFX Frame Interpolation on macOS 26+")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Toggle(isOn: $model.hdrOutput) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("HDR Output (EDR)")
+                            Text("Expand bright highlights on XDR/HDR displays while keeping UI at paper white")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Toggle(isOn: $model.vrrPacing) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("VRR / ProMotion Pacing")
+                            Text("Cap frame pacing just below display ceiling for ProMotion & VRR monitors")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Toggle(isOn: $model.enhancedLighting) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Enhanced Lighting & Post-Processing")
+                            Text("Per-pixel lighting, flashlight + shadows, wet surfaces, enhanced fog, AO, bloom & 16× aniso")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                     }
                     Toggle(isOn: $model.smootherMotion) {

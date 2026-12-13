@@ -22,8 +22,15 @@ typedef ptrdiff_t GLsizeiptr; typedef ptrdiff_t GLintptr;
 #define GL_TEXTURE_MAG_FILTER 0x2800
 #define GL_TEXTURE_WRAP_S 0x2802
 #define GL_TEXTURE_WRAP_T 0x2803
+#define GL_TEXTURE_MAX_LEVEL 0x813D
+#define GL_TEXTURE_MAX_ANISOTROPY 0x84FE
+#define GL_MAX_TEXTURE_MAX_ANISOTROPY 0x84FF
 #define GL_NEAREST 0x2600
 #define GL_LINEAR 0x2601
+#define GL_LINEAR_MIPMAP_LINEAR 0x2703
+#define GL_UNIFORM_BUFFER 0x8A11
+#define GL_MAX_UNIFORM_BLOCK_SIZE 0x8A30
+#define GL_INVALID_INDEX 0xFFFFFFFFu
 #define GL_REPEAT 0x2901
 #define GL_CLAMP_TO_EDGE 0x812F
 #define GL_TEXTURE0 0x84C0
@@ -108,6 +115,15 @@ extern PFN_glTexSubImage2D gl_TexSubImage2D;
 typedef void (GLAPIENTRY *PFN_glTexParameteri)(GLenum target, GLenum pname, GLint param);
 extern PFN_glTexParameteri gl_TexParameteri;
 #define glTexParameteri gl_TexParameteri
+typedef void (GLAPIENTRY *PFN_glTexParameterf)(GLenum target, GLenum pname, GLfloat param);
+extern PFN_glTexParameterf gl_TexParameterf;
+#define glTexParameterf gl_TexParameterf
+typedef void (GLAPIENTRY *PFN_glGenerateMipmap)(GLenum target);
+extern PFN_glGenerateMipmap gl_GenerateMipmap;
+#define glGenerateMipmap gl_GenerateMipmap
+typedef void (GLAPIENTRY *PFN_glGetFloatv)(GLenum pname, GLfloat* data);
+extern PFN_glGetFloatv gl_GetFloatv;
+#define glGetFloatv gl_GetFloatv
 typedef void (GLAPIENTRY *PFN_glActiveTexture)(GLenum texture);
 extern PFN_glActiveTexture gl_ActiveTexture;
 #define glActiveTexture gl_ActiveTexture
@@ -219,6 +235,9 @@ extern PFN_glUniform2f gl_Uniform2f;
 typedef void (GLAPIENTRY *PFN_glUniform4f)(GLint location, GLfloat v0, GLfloat v1, GLfloat v2, GLfloat v3);
 extern PFN_glUniform4f gl_Uniform4f;
 #define glUniform4f gl_Uniform4f
+typedef void (GLAPIENTRY *PFN_glUniform4fv)(GLint location, GLsizei count, const GLfloat* value);
+extern PFN_glUniform4fv gl_Uniform4fv;
+#define glUniform4fv gl_Uniform4fv
 typedef void (GLAPIENTRY *PFN_glUniform4i)(GLint location, GLint v0, GLint v1, GLint v2, GLint v3);
 extern PFN_glUniform4i gl_Uniform4i;
 #define glUniform4i gl_Uniform4i
@@ -249,6 +268,15 @@ extern PFN_glVertexAttribPointer gl_VertexAttribPointer;
 typedef void (GLAPIENTRY *PFN_glVertexAttribIPointer)(GLuint index, GLint size, GLenum type, GLsizei stride, const void* pointer);
 extern PFN_glVertexAttribIPointer gl_VertexAttribIPointer;
 #define glVertexAttribIPointer gl_VertexAttribIPointer
+typedef void (GLAPIENTRY *PFN_glBindBufferBase)(GLenum target, GLuint index, GLuint buffer);
+extern PFN_glBindBufferBase gl_BindBufferBase;
+#define glBindBufferBase gl_BindBufferBase
+typedef GLuint (GLAPIENTRY *PFN_glGetUniformBlockIndex)(GLuint program, const char* name);
+extern PFN_glGetUniformBlockIndex gl_GetUniformBlockIndex;
+#define glGetUniformBlockIndex gl_GetUniformBlockIndex
+typedef void (GLAPIENTRY *PFN_glUniformBlockBinding)(GLuint program, GLuint block, GLuint binding);
+extern PFN_glUniformBlockBinding gl_UniformBlockBinding;
+#define glUniformBlockBinding gl_UniformBlockBinding
 typedef void (GLAPIENTRY *PFN_glDrawArrays)(GLenum mode, GLint first, GLsizei count);
 extern PFN_glDrawArrays gl_DrawArrays;
 #define glDrawArrays gl_DrawArrays

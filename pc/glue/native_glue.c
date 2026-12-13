@@ -137,16 +137,69 @@ void pc_front_cull(VU1_PRIM_BUF* p, int n)
     }
 }
 
+#include <math.h>
+
+int pc_fog_set(void);        /* fog_glue.c */
+int pc_fog_is_table(float vz, float fog);
+uint32_t pc_light_set(int color_mode);   /* light_glue.c */
+
+/* Compute smooth view-space normals for a triangle strip from its view-space positions,
+   oriented to match the game's view-space normal Z (fNz) when non-zero. */
+static void strip_view_normals(const unsigned short* idx_uv, int n, const VU1_STRIP_BUF* vbuf,
+                               unsigned int prim, float out_n[][3])
+{
+    int type = (int)(prim & 7);
+    for (int i = 0; i < n; i++) out_n[i][0] = out_n[i][1] = out_n[i][2] = 0.0f;
+    for (int i = 2; i < n; i += type == 3 ? 3 : 1) {
+        int i0 = type == 5 ? 0 : i - 2, i1 = i - 1, i2 = i;
+        const VU1_STRIP_BUF* a = &vbuf[idx_uv[i0 * 3]];
+        const VU1_STRIP_BUF* b = &vbuf[idx_uv[i1 * 3]];
+        const VU1_STRIP_BUF* c = &vbuf[idx_uv[i2 * 3]];
+        float ux = b->fVx - a->fVx, uy = b->fVy - a->fVy, uz = b->fVz - a->fVz;
+        float vx = c->fVx - a->fVx, vy = c->fVy - a->fVy, vz = c->fVz - a->fVz;
+        float nx = uy * vz - uz * vy;
+        float ny = uz * vx - ux * vz;
+        float nz = ux * vy - uy * vx;
+        if (type != 3 && type != 5 && (i & 1)) { nx = -nx; ny = -ny; nz = -nz; }
+        float len2 = nx * nx + ny * ny + nz * nz;
+        if (len2 > 1e-12f) {
+            float inv = 1.0f / sqrtf(len2);
+            nx *= inv; ny *= inv; nz *= inv;
+            float nz_sum = a->fNz + b->fNz + c->fNz;
+            if (nz_sum != 0.0f && nz * nz_sum < 0.0f) { nx = -nx; ny = -ny; nz = -nz; }
+            int idxs[3] = { i0, i1, i2 };
+            for (int k = 0; k < 3; k++) {
+                out_n[idxs[k]][0] += nx;
+                out_n[idxs[k]][1] += ny;
+                out_n[idxs[k]][2] += nz;
+            }
+        }
+    }
+    for (int i = 0; i < n; i++) {
+        float len2 = out_n[i][0] * out_n[i][0] + out_n[i][1] * out_n[i][1] + out_n[i][2] * out_n[i][2];
+        if (len2 > 1e-12f) {
+            float inv = 1.0f / sqrtf(len2);
+            out_n[i][0] *= inv; out_n[i][1] *= inv; out_n[i][2] *= inv;
+        } else {
+            out_n[i][2] = vbuf[idx_uv[i * 3]].fNz < 0.0f ? -1.0f : 1.0f;
+        }
+    }
+}
+
 /* idx_uv: n triples (vertex index, u, v), UV scaled by uv_scale (1/1023 Uvh, 1/255 Uvn); prim:
    GS PRIM attribute bits of the strip; single: SingleMain (normal-based culling) */
 void pc_native_strip(const unsigned short* idx_uv, int n, const VU1_STRIP_BUF* vbuf, unsigned int prim,
                      int color_mode, int single, float uv_scale)
 {
     NativeVertex v[64];
+    float norm[64][3];
     const float kx = fVu1AspectW * fVu1Projection, ky = fVu1AspectH * fVu1Projection;
     static int dbg = -1;
     if (dbg < 0) dbg = getenv("RECVX_NATIVE_DEBUG") ? 20 : 0;
     if (n > 64) n = 64;
+    uint32_t light = pc_light_set(color_mode);
+    uint8_t fogset = (uint8_t)pc_fog_set();
+    if (light) strip_view_normals(idx_uv, n, vbuf, prim, norm);
     for (int i = 0; i < n; i++) {
         const VU1_STRIP_BUF* p = &vbuf[idx_uv[i * 3]];
         const float in[4] = { p->fIr, p->fIg, p->fIb, p->fNz };
@@ -171,6 +224,14 @@ void pc_native_strip(const unsigned short* idx_uv, int n, const VU1_STRIP_BUF* v
         o->near_d = cut >= 2 ? -0.01f : cut ? w - _fNaViwClipNear - pc_body_cut_near : w - _fNaViwClipNear;
         o->far_d = _fNaViwClipFar - w;
         o->cull = (single && p->fNz > 0.0f) | (pc_margin_mesh ? 4 : 0);
+        if (light) {
+            o->vx = p->fVx; o->vy = p->fVy; o->vz = p->fVz;
+            o->nx = norm[i][0]; o->ny = norm[i][1]; o->nz = norm[i][2];
+        } else {
+            o->vx = o->vy = o->vz = o->nx = o->ny = o->nz = 0.0f;
+        }
+        o->light = (uint16_t)light;
+        o->fogset = fogset && pc_fog_is_table(p->fVz, p->fFog) ? fogset : 0;
         if (pc_front_only && i >= 2) {
             const float h[3][3] = { { v[i - 2].x, v[i - 2].y, v[i - 2].w }, { v[i - 1].x, v[i - 1].y, v[i - 1].w }, { o->x, o->y, o->w } };
             if (back_facing(h[0], h[1], h[2], i & 1)) o->cull |= 2;
@@ -194,6 +255,8 @@ uint32_t pc_native_prim3d(unsigned int prim, const VU1_PRIM_BUF* in, int n, int 
 {
     NativeVertex v[64];   /* what native_draw draws; the key is over all vertices */
     float zsum = 0.0f;
+    int fogset = pc_fog_set();
+    for (int i = 0; i < n && i < 64; i++) if (fogset && !pc_fog_is_table(in[i].fZ, in[i].fF)) fogset = 0;
     for (int i = 0; i < n; i++) {
         const VU1_PRIM_BUF* p = &in[i];
         NativeVertex* o = &v[i];
@@ -211,6 +274,7 @@ uint32_t pc_native_prim3d(unsigned int prim, const VU1_PRIM_BUF* in, int n, int 
                                                                   parts: hair, fur) have no vertex numbers, all cut) */
         o->far_d = _fNaViwClipFar - w;
         o->cull = ((p->ulKick & 0x8001) == 0x8001 ? 2 : 0) | (pc_margin_mesh ? 4 : 0);
+        o->vx = o->vy = o->vz = o->nx = o->ny = o->nz = 0.0f; o->light = 0; o->fogset = (uint8_t)fogset;
     }
     *zavg = n ? zsum / (float)n : 0.0f;
     return native_defer(prim, v, n < 64 ? n : 64, deferred ? pc_cur_mesh : 0, pc_cur_mesh & 1 ? pc_cur_strip++ : pc_cur_strip);
@@ -257,6 +321,7 @@ uint32_t pc_native_prim(unsigned int prim, const unsigned int* dp, int n, int cl
         o->r = (uint8_t)dp[4]; o->g = (uint8_t)dp[5]; o->b = (uint8_t)dp[6]; o->a = (uint8_t)dp[7];
         o->fog = f2[3];
         o->cull = clip_3d_on && (dp[3] & 0x8000) ? 2 : 0;
+        o->vx = o->vy = o->vz = o->nx = o->ny = o->nz = 0.0f; o->light = 0; o->fogset = 0;
     }
     if (!clip_3d_on && !pc_cur_mesh) {   /* 2D outside a mesh: in a menu, a tag of its look (smooth menus) */
         uint32_t tag = pc_menu_tag(prim, n, v, NULL);

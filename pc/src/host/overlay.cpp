@@ -28,6 +28,9 @@ extern "C" {
 #include "lang.h"
 #include "devcine.h"
 #include "touch.h"
+#include "achievement_test.h"
+#include "achievement_account.h"
+#include "achievement_badges.h"
 #include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
@@ -42,7 +45,8 @@ extern "C" void pad_set_game_input_enabled(int on);
 extern "C" void placer_poll(int f2_open), placer_overlay(void);   /* --dev object placer (placer_ui.cpp, English only) */
 
 static SDL_Window* win;
-static bool ready, visible, cheats_visible, coop_visible, import_visible, devcine_visible;
+static bool ready, visible, cheats_visible, coop_visible, import_visible, devcine_visible, account_visible, account_inline;
+static char account_password[128];
 static bool tps_key_wait;   /* the next key pressed becomes the third-person toggle key */
 /* the new menu (pause_glue.c) opens the F2 / F3 / F9 windows from the pause menu (game thread: a request);
    then the controller works in them (ImGui's gamepad navigation) and its Back or Start closes them. pad_hold: the button
@@ -489,6 +493,12 @@ static void settings_window(void)
     for (int p = SP_COOP; p <= SP_EXTRAS; p += SP_EXTRAS - SP_COOP)   /* pages with their own windows (F3, F2): the SET_F1 rows */
         if (settings_imgui_any(p) && ImGui::CollapsingHeader(tr(p == SP_COOP ? "Co-op" : "Extras"), ImGuiTreeNodeFlags_DefaultOpen))
             changed |= settings_imgui(p, false);
+
+    if (ImGui::CollapsingHeader(tr("RetroAchievements"))) {
+        account_inline = true;
+        changed |= settings_imgui(SP_ACHIEVEMENTS);
+        if (ImGui::Button(tr("Open RetroAchievements Account"))) account_visible = true;
+    }
 
     if (ImGui::CollapsingHeader(tr("Performance"))) {
         bool on = prof_enabled != 0;
@@ -1544,12 +1554,186 @@ static void devcine_window(const DevCine* l, int n, int open)
     ImGui::End();
 }
 
+static void achievement_account_contents(void)
+{
+    static char user[64];
+    static bool remember;
+    float scale = ImGui::GetStyle().FontScaleDpi;
+    int state = achievement_account_state();
+    ImGui::TextUnformatted("RetroAchievements");
+    const bool difficulty_blocked = achievement_test_difficulty_blocks_sync();
+    if (difficulty_blocked) {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.74f, 0.35f, 1.0f));
+        ImGui::TextWrapped("Sync disabled. Main Game achievements require Normal difficulty.");
+        ImGui::PopStyleColor();
+    } else if (g_config.achievement_sync) {
+        ImGui::TextDisabled("Main Game sync requires Normal difficulty.");
+    }
+    if (state == ACH_ACCOUNT_SIGNED_IN) {
+        ImGui::Text("Signed in as %s", achievement_account_username());
+        if (achievement_account_has_saved_sign_in() && !achievement_account_credential_notice())
+            ImGui::TextDisabled("Sign-in saved in macOS Keychain");
+        if (achievement_test_can_fetch() && !difficulty_blocked)
+            ImGui::TextDisabled("%s", achievement_test_sync_ready() ? "Casual sync ready" : "Achievement rules unavailable");
+        ImGui::BeginDisabled(!achievement_account_can_logout());
+        if (ImGui::Button("Sign out")) achievement_account_logout();
+        ImGui::EndDisabled();
+    } else if (state == ACH_ACCOUNT_SIGNING_IN) {
+        ImGui::TextUnformatted("Signing in...");
+    } else if (state == ACH_ACCOUNT_SIGNING_OUT) {
+        ImGui::TextUnformatted("Removing saved sign-in...");
+    } else {
+        ImGui::InputText("Username", user, sizeof user);
+        bool submit = ImGui::InputText("Password", account_password, sizeof account_password,
+                                       ImGuiInputTextFlags_Password | ImGuiInputTextFlags_NoUndoRedo |
+                                       ImGuiInputTextFlags_EnterReturnsTrue);
+        bool complete = *user && *account_password;
+        const char* remember_unavailable = achievement_account_remember_unavailable_reason();
+        if (remember_unavailable) remember = false;
+        ImGui::BeginDisabled(remember_unavailable != nullptr);
+        ImGui::Checkbox("Remember me on this device", &remember);
+        ImGui::EndDisabled();
+        if (remember_unavailable) ImGui::TextWrapped("%s", remember_unavailable);
+        ImGui::BeginDisabled(!complete);
+        submit |= ImGui::Button("Sign in");
+        ImGui::EndDisabled();
+        if (submit && complete) {
+            achievement_account_login(user, account_password, remember);
+            achievement_account_clear(account_password, sizeof account_password);
+        }
+        if (achievement_account_has_saved_sign_in()) {
+            if (ImGui::Button("Retry saved sign-in")) achievement_account_restore();
+            ImGui::SameLine();
+            if (ImGui::Button("Forget saved sign-in")) achievement_account_forget();
+        }
+        if (state == ACH_ACCOUNT_REJECTED && !achievement_account_credential_notice())
+            ImGui::TextUnformatted("RetroAchievements declined the sign-in.");
+        if (state == ACH_ACCOUNT_UNAVAILABLE) ImGui::TextUnformatted("Could not reach RetroAchievements.");
+    }
+    if (const char* notice = achievement_account_credential_notice()) ImGui::TextWrapped("%s", notice);
+    ImGui::Separator();
+    float row_height = ImGui::GetTextLineHeightWithSpacing();
+    float list_height = SDL_min(9 * row_height, SDL_max(2 * row_height, ImGui::GetIO().DisplaySize.y * 0.4f));
+    if (ImGui::BeginTable("##achievements", 2,
+                          ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY,
+                          ImVec2(0, list_height))) {
+        ImGui::TableSetupColumn("Achievement", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthFixed, 130 * scale);
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableHeadersRow();
+        for (AchievementTest id : achievement_account_list) {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextWrapped("%s", achievement_account_list_title(id));
+            ImGui::TableNextColumn();
+            int unlocked = achievement_account_unlock_state(id);
+            if (unlocked == 1) {
+                ImGui::TextColored(ImVec4(0.94f, 0.78f, 0.46f, 1.0f), "Unlocked");
+            } else {
+                const char* status = achievement_account_state() == ACH_ACCOUNT_SIGNED_IN ? "Unavailable" : "Sign in to view";
+                if (unlocked == 0) status = "Locked";
+                ImGui::TextDisabled("%s", status);
+            }
+        }
+        ImGui::EndTable();
+    }
+}
+
+static void achievement_account_window(void)
+{
+    float scale = ImGui::GetStyle().FontScaleDpi;
+    ImVec2 display = ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(SDL_min(440 * scale, display.x - 24), 0), ImGuiCond_Always);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(FLT_MAX, display.y - 24));
+    if (ImGui::Begin("RetroAchievements Account", &account_visible,
+                     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) {
+        achievement_account_contents();
+        if (ImGui::Button("Back")) account_visible = false;
+    }
+    ImGui::End();
+}
+
+static GLuint achievement_badge_texture(unsigned index)
+{
+    static GLuint textures[ACHIEVEMENT_TEST_COUNT];
+    GLuint& texture = textures[index];
+    if (texture) return texture;
+    SDL_Surface* pixels = achievement_badge_take(index);
+    if (!pixels) return 0;
+
+    constexpr GLenum texture_binding_2d = 0x8069;
+    GLint binding, alignment, row_length;
+    glGetIntegerv(texture_binding_2d, &binding);
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &alignment);
+    glGetIntegerv(GL_UNPACK_ROW_LENGTH, &row_length);
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, pixels->pitch / 4);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, pixels->w, pixels->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels->pixels);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, row_length);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
+    glBindTexture(GL_TEXTURE_2D, (GLuint)binding);
+    SDL_DestroySurface(pixels);
+    return texture;
+}
+
+static void achievement_toasts(const Uint64 (&expires)[ACHIEVEMENT_TEST_COUNT], Uint64 now)
+{
+    float scale = ImGui::GetStyle().FontScaleDpi;
+    ImVec2 display = ImGui::GetIO().DisplaySize;
+    float bottom = display.y - 18 * scale;
+    for (int i = ACHIEVEMENT_TEST_COUNT - 1; i >= 0; --i) {
+        if (expires[i] <= now) continue;
+        float remaining = (float)(expires[i] - now);
+        float slide = remaining > 4750 ? (remaining - 4750) / 250 : 0;
+        float alpha = remaining < 400 ? remaining / 400 : 1 - slide;
+        ImGui::SetNextWindowPos(ImVec2(display.x - (18 - 24 * slide) * scale, bottom), ImGuiCond_Always, ImVec2(1, 1));
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16 * scale, 10 * scale));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 6 * scale);
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.07f, 0.08f, 0.10f, 0.96f));
+        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.72f, 0.55f, 0.26f, 0.75f));
+        char id[40];
+        snprintf(id, sizeof id, "##achievement_%u", achievement_ids[i]);
+        ImGui::Begin(id, nullptr,
+                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoInputs |
+                     ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav);
+        const GLuint badge = achievement_badge_texture((unsigned)i);
+        const float badge_size = 48 * scale;
+        if (badge) {
+            ImGui::Image((ImTextureID)(uintptr_t)badge, ImVec2(badge_size, badge_size));
+            ImGui::SameLine();
+        }
+        ImGui::BeginGroup();
+        ImGui::TextColored(ImVec4(1.0f, 0.79f, 0.41f, 1.0f), "Achievement unlocked");
+        float wrap_width = SDL_min(340 * scale, SDL_max(1.0f, display.x - 50 * scale -
+                                                       (badge ? badge_size + ImGui::GetStyle().ItemSpacing.x : 0)));
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrap_width);
+        ImGui::TextUnformatted(achievement_titles[i]);
+        ImGui::TextDisabled("%s", achievement_descriptions[i]);
+        ImGui::PopTextWrapPos();
+        ImGui::EndGroup();
+        bottom -= ImGui::GetWindowHeight() + 8 * scale;
+        ImGui::End();
+        ImGui::PopStyleColor(2);
+        ImGui::PopStyleVar(3);
+    }
+}
+
 static void overlay_frame(void)
 {
     if (!ready) return;
     lang_fonts();
     coop_status_get(&cs);
     placer_poll(cheats_visible);
+    bool open_account = achievement_account_take_open();
+    if (open_account) account_visible = true;
     bool devcine_on = g_dev_tools && (devcine_visible || g_devcine_show);   /* --dev cutscene log */
     if (int w = __atomic_exchange_n(&open_req, 0, __ATOMIC_ACQ_REL)) {   /* (the new menu's pause: Advanced Tools, CO-OP, Import Languages) */
         if (w == 2) cheats_visible = true;
@@ -1562,7 +1746,7 @@ static void overlay_frame(void)
         if (!g || !SDL_GetGamepadButton(g, (SDL_GamepadButton)(pad_hold - 1))) pad_hold = 0;
     }
     if (key_hold && !bind_keys()[key_hold]) key_hold = 0;
-    bool windows = visible || cheats_visible || coop_visible || import_visible || (g_dev_tools && devcine_visible);
+    bool windows = visible || cheats_visible || coop_visible || import_visible || account_visible || (g_dev_tools && devcine_visible);
     pad_set_game_input_enabled(!windows && !pad_hold && !key_hold && !touch_editing());   /* (the touch layout editor takes the touches) */
     tps_update_mouse_mode(win, windows);
     menu_mouse_update(win, windows);
@@ -1573,7 +1757,21 @@ static void overlay_frame(void)
     const char* hint = lobby_hint();
     bool tag = coop_on && tag_flags && !cs.trade_open && (g_coop.nametag || cs.busy_kind || cs.trade_hint[0]);   /* co-op: the partner is drawn in the frame shown */
     bool ping = g_config.show_ping && coop_on && cs.state == COOP_CONNECTED;   /* co-op: next to the frame rate */
-    if (!visible && !cheats_visible && !coop_visible && !import_visible && !devcine_on && !g_config.show_fps && !g_perf_graph && !ping && !crosshair && !hint && !tag && hud.a0 <= 0.0f && hud.a <= 0.0f) return;
+    static Uint64 achievement_expiry[ACHIEVEMENT_TEST_COUNT];
+    Uint64 now = SDL_GetTicks();
+    uint64_t unlocks = achievement_account_new_unlocks(achievement_test_take_unlocks());
+    if (unlocks && achievement_test_sync_ready()) achievement_account_submit_unlocks(unlocks);
+    bool achievement = false;
+    for (int i = 0; i < ACHIEVEMENT_TEST_COUNT; ++i) {
+        if (!g_config.show_achievement_notifications) achievement_expiry[i] = 0;
+        else if (unlocks & (UINT64_C(1) << i)) achievement_expiry[i] = now + 5000;
+        achievement |= achievement_expiry[i] > now;
+    }
+    if (!visible && !cheats_visible && !coop_visible && !import_visible && !account_visible && !devcine_on && !g_config.show_fps && !g_perf_graph && !ping && !crosshair && !hint && !tag && !achievement && hud.a0 <= 0.0f && hud.a <= 0.0f) {
+        if (account_inline) achievement_account_clear(account_password, sizeof account_password);
+        account_inline = false;
+        return;
+    }
     {   /* readable on large displays: scale text with the window height (1080p = 1x) */
         int ww, wh;
         SDL_GetWindowSizeInPixels(win, &ww, &wh);
@@ -1587,6 +1785,7 @@ static void overlay_frame(void)
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
+    account_inline = false;
     hud_draw();
     if (devcine_on && (dc_list || (dc_list = (DevCine*)SDL_malloc(sizeof(DevCine) * DC_MAX)))) {
         int open, n = devcine_snapshot(dc_list, &open);
@@ -1598,6 +1797,12 @@ static void overlay_frame(void)
     if (cheats_visible) placer_overlay();
     if (coop_visible) coop_window();
     if (import_visible) import_window();
+    if (account_visible) {
+        if (open_account) ImGui::SetNextWindowFocus();
+        achievement_account_window();
+    }
+    if (!account_visible && !account_inline && *account_password) achievement_account_clear(account_password, sizeof account_password);
+    if (achievement) achievement_toasts(achievement_expiry, now);
     if (crosshair && hud.crosshair == 1) {   /* first person, the weapon down: a small light dot where the view looks */
         ImDrawList* dl = ImGui::GetForegroundDrawList();
         ImVec2 c(ImGui::GetIO().DisplaySize.x * 0.5f, ImGui::GetIO().DisplaySize.y * 0.5f);

@@ -109,3 +109,21 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+MIT License (see LICENSE)
+```
+
+---
+
+## camybiohazard/Project-Veronica
+
+https://github.com/camybiohazard/Project-Veronica
+
+Selected enhancements, renderer optimizations, lighting/fog/post-processing shaders, gameplay fixes, and RetroAchievements integration ported from `camybiohazard/Project-Veronica` (MIT License).
+
+---
+
+## rcheevos
+
+https://github.com/RetroAchievements/rcheevos
+
+MIT License (`rcheevos.txt`) — RetroAchievements runtime library used for official SLUS-20184 achievement tracking.

@@ -21,6 +21,7 @@ typedef struct {
     int  fullscreen_w, fullscreen_h, fullscreen_hz;   /* exclusive: the mode (Hz rounded); 0 = the desktop's */
     int  borderless_extra;   /* Windows borderless: pixels the window reaches past the monitor (settings.c), 0 = exactly it */
     int  vsync;
+    int  vrr;                /* Variable Refresh Rate / ProMotion frame pacing */
     int  fps_limit;          /* presents per second: 0 display rate, else index into render.c fps_limits (30/60/90/120/144) */
     int  log_level;
     /* user settings (F1 overlay, saved in <save_dir>/recvx.ini) */
@@ -28,6 +29,10 @@ typedef struct {
     int  aspect;             /* ASPECT_* */
     int  show_fps;
     int  show_ping;                 /* co-op: the ping next to the frame rate while connected (ini show_ping) */
+    int  show_achievement_notifications;
+    int  achievement_notification_sound;
+    int  achievement_sync;          /* ini only: Casual RetroAchievements sync */
+    char achievement_cache[1024];   /* ini only: relative to the save directory, or absolute */
     int  music_volume;       /* 0-100 */
     int  sfx_volume;         /* 0-100 */
     int  rumble;             /* gamepad vibration strength 0-100 % (input/pad.c scePadSetActDirect) */
@@ -37,6 +42,26 @@ typedef struct {
     int  screen_filter;      /* camera filter (vignette): 0 original 4:3, 1 stretched to the view, 2 off */
     int  cinema_bars;        /* cutscene letterbox bars: same modes */
     int  fog_intensity;      /* fog at this % of the original, 0..100 (pc_fog_scale); 100 original, 0 none */
+    int  fog_style;          /* 0 Original, 1 Enhanced: per pixel, reshaped (fog_glue.c) */
+    int  fog_glow;           /* Enhanced fog: the point lights glow in it */
+    int  fog_beam;           /* ... and the flashlight's beam shows in it */
+    int  bloom;              /* post-processing in the present pass: bloom + warmth, 0/1 */
+    int  grading;            /* colour grading: filmic tone curve + split toning, 0/1 */
+    int  ao;                 /* ambient occlusion: 0 off, 1 High, 2 Low */
+    int  light_falloff;      /* point lights: 0 step, 1 smooth fade over outer quarter */
+    int  lighting;           /* 0 Original, 1 Balanced, 2 Horror, 3 Nightmare */
+    int  light_pixel;        /* per-pixel lighting (with native 3D) */
+    int  wet;                /* wet surfaces in rain: 0/1 */
+    int  aniso;              /* anisotropic filtering: 0 off, else 2^aniso samples (4 = 16x) */
+    int  mat_shine;          /* surface materials' highlights (materials.c, materials.ini): 0/1 */
+    int  flashlight;         /* rechargeable flashlight: 0/1 */
+    int  flash_shadow;       /* screen-space flashlight shadows: 0/1 */
+    int  light_soft;         /* soft shading wrap: 0/1 */
+    int  metalfx;            /* macOS MetalFX Spatial Upscaling: 0/1 */
+    int  metal_framegen;     /* macOS MetalFX Frame Interpolation / Metal pacing: 0/1 */
+    int  hdr;                /* macOS EDR HDR output: 0/1 */
+    int  hdr_paper_white;    /* nits for SDR/UI paper white (default 200) */
+    int  hdr_highlights;     /* highlight expansion % (default 50) */
     int  movie_zoom;         /* movies scaled evenly until the letterbox bars leave the screen (movie_glue.c vbrank_draw) */
     int  screen_effects;     /* full-screen effect overlays (noise/scanline layers): same modes */
     int  brightness;         /* picture calibration in the present pass (gs_gl.c draw_display): -50..50, 0 neutral */
@@ -50,6 +75,7 @@ typedef struct {
     int  skip_doors;         /* door/stairs/ladder animations: 0 played, 1 instant (load screen), 2 played, a press skips */
     int  fast_loading;       /* room loads: sound packs and texture lists at once instead of spread over frames (pc_fast_loading) */
     int  quick_knife;        /* holding the quick-knife key draws the knife (pc/glue/knife_glue.c) */
+    int  knife_always;       /* quick knife works without the combat knife in the bag (knife_glue.c) */
     int  weapon_shortcuts;   /* weapon shortcut keys and the d-pad wheel (pc/glue/weapon_glue.c) */
     int  auto_stairs;        /* walking into stairs climbs them without the action button (pc/glue/stairs_glue.c) */
     int  head_blowoff;       /* a zombie whose head the game destroyed is drawn without it (pc/glue/variant_glue.c pc_zombie_head) */

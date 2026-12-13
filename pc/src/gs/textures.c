@@ -53,6 +53,7 @@ typedef struct {
     uint32_t full_pages;          /* pages from a page-aligned slot the image overwrites entirely */
     int valid;
     int flags;                    /* NTEX_FONT, NTEX_KEEP (texture_glue.c) */
+    uint32_t hash;                /* image hash (materials.c) */
     GLuint capture;               /* a render texture (StoreRenderTex): this texture, no GS data */
     int cw, ch;                   /* its size in GS texels */
 } Def;
@@ -212,6 +213,23 @@ void ntex_define_capture(uint32_t id, unsigned int gl_tex, int w, int h)
     d->nop = 0; d->ndata = 0; d->clut_end = 0; d->oom = 0; d->full_pages = 0;
     d->image_pages = ((uint32_t)w * (uint32_t)h * 4u + 8191u) / 8192u;   /* CT32 */
     d->valid = 1;
+}
+
+uint32_t ntex_hash_of(uint64_t tex0)
+{
+    uint32_t tbp = tex0 & 0x3FFF;
+    const Def* d;
+    for (int i = 0; i < MAX_ALIAS; i++) {
+        if (alias[i].used && alias[i].tbp == tbp && (d = def_find(alias[i].id)) && !d->capture) {
+            if (!d->hash && d->ndata) {
+                uint32_t h = 2166136261u;
+                for (uint32_t j = 0; j < d->ndata; j++) { h ^= d->data[j]; h *= 16777619u; }
+                ((Def*)d)->hash = h ? h : 1;
+            }
+            return d->hash;
+        }
+    }
+    return 0;
 }
 
 unsigned int ntex_capture_tex(uint32_t id)
@@ -391,6 +409,18 @@ static uint32_t palette_hash(uint64_t tex0, uint64_t texa)
 
 /* the image from the definition (replayed into scratch GS memory at its own address), the
    palette from the current CLUT buffer */
+void ntex_mips(unsigned int tex, const uint32_t* px, int w, int h, int stride)
+{
+    int levels = 0;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            if ((px[y * stride + x] ^ px[0]) >> 24) { glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0); gs_tex_levels(tex, 0); return; }
+    while ((w | h) >> (levels + 1)) levels++;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, levels);
+    gs_tex_levels(tex, levels);
+    if (levels) glGenerateMipmap(GL_TEXTURE_2D);
+}
+
 static GLuint decode(const Def* d, uint64_t tex0, uint64_t texa, int* w, int* h)
 {
     uint32_t tw = (tex0 >> 26) & 0xF, th = (tex0 >> 30) & 0xF;
@@ -406,6 +436,7 @@ static GLuint decode(const Def* d, uint64_t tex0, uint64_t texa, int* w, int* h)
     glBindTexture(GL_TEXTURE_2D, t);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (GLsizei)W, (GLsizei)H, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    ntex_mips(t, px, (int)W, (int)H, (int)W);
     {   /* RECVX_DUMP_TEX=dir: also the native decodes */
         static const char* dd; static int chk, ndump;
         if (!chk++) dd = getenv("RECVX_DUMP_TEX");

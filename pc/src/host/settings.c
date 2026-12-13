@@ -30,7 +30,7 @@
 
 extern SDL_Window* g_window;
 
-const char* const settings_pages[SP_COUNT] = { "DISPLAY", "GAMEPLAY", "LANGUAGE", "CONTROLS", "THIRD PERSON", "AUDIO", "APPEARANCE", "CO-OP", "EXTRAS" };
+const char* const settings_pages[SP_COUNT] = { "DISPLAY", "GAMEPLAY", "LANGUAGE", "CONTROLS", "THIRD PERSON", "AUDIO", "APPEARANCE", "CO-OP", "ACHIEVEMENTS", "EXTRAS" };
 
 /* ---------------------------------------------------------------- appliers (main thread) */
 /* Display mode, F11, the start. Exclusive: SDL fullscreen with a display mode (that display switches
@@ -363,6 +363,23 @@ static const char* const onoff_auto[] = { "Auto", "Off", "On" };
 static const char* const display_modes[] = { "Windowed", "Borderless Fullscreen", "Exclusive Fullscreen" };
 static const char* const modes3[] = { "Original (4:3)", "Full Width", "Off" };
 static const char* const fps_limits[] = { "Display Rate", "30", "60", "90", "120", "144" };   /* render.c present_hz */
+static void achievement_notifications_set(int enabled)
+{
+    if (!enabled) g_config.achievement_notification_sound = 0;
+    g_config.show_achievement_notifications = enabled;
+}
+
+static const char* achievement_notification_sound_locked(void)
+{
+    return g_config.show_achievement_notifications ? NULL : "Turn on Show notification to change this setting.";
+}
+
+static const char* const lighting_names[] = { "Original", "Balanced", "Horror", "Nightmare" };
+static const char* const falloff_names[] = { "Original", "Smooth" };
+static const char* const fog_styles[] = { "Original", "Enhanced" };
+static const char* const aniso_names[] = { "Off", "2x", "4x", "8x", "16x" };
+static const char* const ao_names[] = { "Off", "High", "Low" };
+
 static const char* const aspects[] = { "Original (4:3)", "Stretch", "Widescreen" };
 static const char* const save_systems[] = { "Separate Files", "Memory Card" };
 static const char* const loots[] = { "Shared", "Individual" };
@@ -413,6 +430,18 @@ const Setting g_settings[] = {
       .help = "Set the resolution and refresh rate for exclusive fullscreen. Desktop uses your desktop settings." },
     { SP_DISPLAY, "Window Size", NULL, 0, 5, 1, .get = size_get, .set = size_set, .name = size_name, .locked = fullscreen_on, .apply = settings_apply_window },
     { SP_DISPLAY, "VSync", V(g_config.vsync), 0, 1, 1, .apply = apply_vsync },
+    { SP_DISPLAY, "VRR / ProMotion Pacing", V(g_config.vrr), 0, 1, 1,
+      .help = "Caps frame pacing just below the display ceiling for ProMotion, G-SYNC, and FreeSync displays." },
+    { SP_DISPLAY, "MetalFX Upscaling", V(g_config.metalfx), 0, 1, 1,
+      .help = "Apple MetalFX spatial upscaling from internal resolution to your display." },
+    { SP_DISPLAY, "Metal Frame Gen", V(g_config.metal_framegen), 0, 1, 1,
+      .help = "Metal-paced frame presentation (with MetalFX Frame Interpolation on macOS 26+)." },
+    { SP_DISPLAY, "HDR Output (EDR)", V(g_config.hdr), 0, 1, 1,
+      .help = "Expand bright highlights into Extended Dynamic Range on HDR displays while keeping UI at paper white." },
+    { SP_DISPLAY, "HDR Paper White", V(g_config.hdr_paper_white), 80, 400, 20, .fmt = "%d nits",
+      .help = "Brightness of SDR content and menus in HDR mode." },
+    { SP_DISPLAY, "HDR Highlights", V(g_config.hdr_highlights), 0, 100, 10, .fmt = "%d%%",
+      .help = "How strongly bright highlights expand above paper white in HDR mode." },
     { SP_DISPLAY, "Frame Rate Limit", V(g_config.fps_limit), 0, 5, 1, fps_limits, .help = "Limit the displayed frame rate. Game speed stays the same." },
     { SP_DISPLAY, "Show Frame Rate", V(g_config.show_fps), 0, 1, 1 },
     { SP_DISPLAY, "Performance Graph", NULL, 0, 1, 1, .get = perf_get, .set = perf_set, .shown = new_menu_only,
@@ -431,8 +460,38 @@ const Setting g_settings[] = {
     { SP_DISPLAY, "Camera Vignette", V(g_config.screen_filter), 0, 2, 1, modes3, .help = "Keep darkened camera edges at 4:3, extend them across the screen, or hide them." },
     { SP_DISPLAY, "Screen Effects", V(g_config.screen_effects), 0, 2, 1, modes3, .help = "Keep overlays at 4:3, extend them, or hide them. The oil pressure puzzle remains visible." },
     { SP_DISPLAY, "Movie Zoom", V(g_config.movie_zoom), 0, 1, 1, .help = "Enlarge movies to reduce black bars in widescreen without stretching the picture." },
-    { SP_DISPLAY, "Fog Intensity", V(g_config.fog_intensity), 0, 100, 5, .fmt = "%d%%", .group = "FOG AND PICTURE",
+    { SP_DISPLAY, "Anisotropic Filtering", V(g_config.aniso), 0, 4, 1, aniso_names,
+      .help = "Keep floors and walls sharp at shallow angles." },
+    { SP_DISPLAY, "Fog Style", V(g_config.fog_style), 0, 1, 1, fog_styles, .group = "FOG AND PICTURE",
+      .help = "Enhanced computes fog per pixel from the game's fog table with smoother near clearing." },
+    { SP_DISPLAY, "Fog Light Glow", V(g_config.fog_glow), 0, 1, 1,
+      .help = "Let lamps and fires tint and illuminate Enhanced fog around them." },
+    { SP_DISPLAY, "Flashlight Beam in Fog", V(g_config.fog_beam), 0, 1, 1,
+      .help = "Show a volumetric light cone where the flashlight passes through Enhanced fog." },
+    { SP_DISPLAY, "Fog Intensity", V(g_config.fog_intensity), 0, 100, 5, .fmt = "%d%%",
       .help = "Reduce fog to see farther, including in dark rooms. 100% keeps the original fog; 0% removes it." },
+    { SP_DISPLAY, "Lighting", V(g_config.lighting), 0, 3, 1, lighting_names, .group = "LIGHTING AND POST-PROCESSING",
+      .help = "Room brightness while lamps, fires, and the flashlight keep their strength." },
+    { SP_DISPLAY, "Per-Pixel Lighting", V(g_config.light_pixel), 0, 1, 1,
+      .help = "Compute the game's lights per pixel for smooth light pools and character shading." },
+    { SP_DISPLAY, "Light Falloff", V(g_config.light_falloff), 0, 1, 1, falloff_names,
+      .help = "Smooth fades point lights out over the outer quarter of their range." },
+    { SP_DISPLAY, "Soft Shading", V(g_config.light_soft), 0, 1, 1,
+      .help = "Wrap light slightly past the terminator for softer low-polygon shading." },
+    { SP_DISPLAY, "Flashlight", V(g_config.flashlight), 0, 1, 1,
+      .help = "Toggleable rechargeable flashlight (L key). Runs 4 minutes and recharges in 3 while off." },
+    { SP_DISPLAY, "Flashlight Shadows", V(g_config.flash_shadow), 0, 1, 1,
+      .help = "Characters and objects in the flashlight beam cast screen-space shadows." },
+    { SP_DISPLAY, "Material Shine", V(g_config.mat_shine), 0, 1, 1,
+      .help = "Surface highlights on metal, tile, glass, and wood (mods/materials.ini)." },
+    { SP_DISPLAY, "Wet Surfaces", V(g_config.wet), 0, 1, 1,
+      .help = "In rainy areas, wet floors glint under lamps, moonlight, and the flashlight." },
+    { SP_DISPLAY, "Ambient Occlusion", V(g_config.ao), 0, 2, 1, ao_names,
+      .help = "Contact shadows in creases and under characters. Low computes once per game frame." },
+    { SP_DISPLAY, "Bloom", V(g_config.bloom), 0, 1, 1,
+      .help = "Let fires, lamps, and bright highlights glow softly during gameplay." },
+    { SP_DISPLAY, "Colour Grading", V(g_config.grading), 0, 1, 1,
+      .help = "Filmic tone curve with cool shadows and warm highlights." },
     { SP_DISPLAY, "Brightness", V(g_config.brightness), -50, 50, 1, .fmt = "%+d", .flags = SET_CALIB,
       .help = "Adjust dark areas. The left square on the black strip should be barely visible." },
     { SP_DISPLAY, "Contrast", V(g_config.contrast), 50, 150, 1, .fmt = "%d%%", .flags = SET_CALIB,
@@ -467,6 +526,8 @@ const Setting g_settings[] = {
       .help = "Choose Normal, Easy or Very Easy when starting a new game. Off always starts on Normal." },
     { SP_GAMEPLAY, "Quick Knife", V(g_config.quick_knife), 0, 1, 1,
       .help = "Hold Quick Knife to draw your knife. Release it to return to your previous weapon." },
+    { SP_GAMEPLAY, "Always Have Knife", V(g_config.knife_always), 0, 1, 1,
+      .help = "Quick Knife works without keeping the Combat Knife in your inventory." },
     { SP_GAMEPLAY, "Auto-climb Stairs", V(g_config.auto_stairs), 0, 1, 1,
       .help = "Climb stairs by moving into them. Ledges, doors and items still need the action button." },
     { SP_GAMEPLAY, "Aim Scoped Weapons Normally", V(g_tps.scope_normal), 0, 1, 1, .help = "Aim and fire the sniper rifle and the linear launcher like other weapons, with auto-aim in the fixed cameras, instead of through the scope." },
@@ -636,6 +697,13 @@ const Setting g_settings[] = {
       .help = "EU and US are the project's servers; Custom is one you type in. Both players need the same server. None: direct connections only." },
     { SP_COOP, "Host Port", V(g_coop.port), 1, 65535, 1, .fmt = "%d", .locked = in_session, .help = "Set your hosting port. Open MULTIPLAYER at the title screen or press F3 to host or join." },
     { SP_COOP, "Automatic Port Forwarding", V(g_coop.upnp), 0, 1, 1, .locked = in_session, .help = "Ask your router to allow internet connections while you host." },
+
+    { SP_ACHIEVEMENTS, "Show Notification", V(g_config.show_achievement_notifications), 0, 1, 1,
+      .set = achievement_notifications_set,
+      .help = "Show a bottom-right notification when you unlock an achievement." },
+    { SP_ACHIEVEMENTS, "Notification Sound", V(g_config.achievement_notification_sound), 0, 1, 1,
+      .locked = achievement_notification_sound_locked,
+      .help = "Play a sound when an achievement notification appears." },
 
     { SP_EXTRAS, "Infinite Health", V(g_cheat.inf_health), 0, 1, 1, .group = "CHEATS" },
     { SP_EXTRAS, "Infinite Ammo", V(g_cheat.inf_ammo), 0, 1, 1 },

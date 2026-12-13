@@ -8,6 +8,7 @@
  */
 #pragma once
 #include <stdint.h>
+#include <stddef.h>
 
 #define GS_MEM_SIZE (4 * 1024 * 1024)
 
@@ -53,6 +54,7 @@ extern int gs_replaying;
 extern uint32_t gs_tex_epoch;
 extern uint32_t gs_reg_serial;   /* changes with every register write and state reload (gs_gl.c batching) */
 void gs_tex_delete(unsigned int gl_tex);   /* deferred until the next frame (its replays may bind it) */
+void gs_tex_levels(unsigned int gl_tex, int levels);   /* its mip levels (0 none), for anisotropic filtering without asking the driver */
 void gs_replay_begin(void);
 extern uint8_t gs_mem[GS_MEM_SIZE];
 /* native textures: decode in a private copy of GS memory, leaving gs_mem and the CLUT
@@ -102,6 +104,12 @@ struct Frame;
 void gs_frame_begin(void);
 extern int gs_frame_interp;   /* g_config.interpolate as gs_frame_begin read it for the frame executed (render thread) */
 void gs_frame_executed(int interpolate);
-uint64_t gs_present(const struct Frame* cur, float t);   /* returns the swap's blocking time (ns) */
+void gs_post_frame(int menu);   /* stream_exec: the frame runs a menu task (no bloom in the present pass) */
+void gs_light_sets(const float* sets, size_t n);
+void gs_fog_sets(const float* sets, size_t n, const float* fx);
+void gs_ao_fog(const float* set);
+void gs_image_cam(const float* cam);
+void gs_ao_frame(const float* cam);
+uint64_t gs_present(const struct Frame* cur, float t, uint64_t min_swap_interval);   /* returns the swap's blocking time (ns) */
 int gs_gpu_ready(uint64_t wait_ns);   /* at most the last executed frame or image still on the GPU (waits up to wait_ns) */
 void gs_replay_check(const struct Frame* cur);   /* RECVX_REPLAY_CHECK */

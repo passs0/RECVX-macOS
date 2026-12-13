@@ -140,6 +140,21 @@ endforeach()
 # PC implementations of decomp-declared APIs that need the decomp's types
 file(GLOB GLUE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/glue/*.c)
 
+# RetroAchievements (MIT): official SLUS-20184 achievement runtime (Normal mode)
+FetchContent_Declare(rcheevos
+    URL https://codeload.github.com/RetroAchievements/rcheevos/tar.gz/refs/tags/v12.5.0
+    URL_HASH SHA256=e6df83de4e18f0a19206e711e1e589624dcfcf6bf529c14f6dd2bb2d1ced983f
+    SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(rcheevos)
+set(RCHEEVOS_SRC ${rcheevos_SOURCE_DIR}/src)
+file(GLOB RC_RUNTIME_SOURCES ${RCHEEVOS_SRC}/rcheevos/*.c)
+add_library(recvx_rcheevos STATIC ${RC_RUNTIME_SOURCES}
+    ${RCHEEVOS_SRC}/rc_compat.c ${RCHEEVOS_SRC}/rc_util.c
+    ${RCHEEVOS_SRC}/rapi/rc_api_common.c ${RCHEEVOS_SRC}/rapi/rc_api_runtime.c ${RCHEEVOS_SRC}/rapi/rc_api_user.c
+    ${RCHEEVOS_SRC}/rhash/md5.c)
+target_include_directories(recvx_rcheevos PUBLIC ${rcheevos_SOURCE_DIR}/include)
+set_property(SOURCE glue/achievement_test.c APPEND PROPERTY INCLUDE_DIRECTORIES ${rcheevos_SOURCE_DIR}/include ${RCHEEVOS_SRC}/rhash)
+
 add_library(recvx_game OBJECT ${GAME_SOURCES} ${GLUE_SOURCES})
 target_compile_definitions(recvx_game PRIVATE main=recvx_game_main)
 target_include_directories(recvx_game PRIVATE
@@ -187,6 +202,11 @@ endif()
 file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
+if(APPLE)
+    list(APPEND PLATFORM_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/host/macos_http.m
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/render/macos_metal.m)
+endif()
 if(NOT ANDROID)   # (the Android app's glue: lifecycle, the disc image through the system's file picker, logcat)
     list(FILTER PLATFORM_SOURCES EXCLUDE REGEX "/src/host/(android|biorand_zip)\\.c$")   # (and Import BioRand Pack: the desktop generates packs)
 endif()
@@ -209,6 +229,8 @@ if(ANDROID)
     target_link_libraries(imgui PUBLIC GLESv3)
 endif()
 set_property(SOURCE src/host/host.c src/host/overlay.cpp src/net/update.c APPEND PROPERTY COMPILE_DEFINITIONS "RECVX_VERSION=\"${RECVX_VERSION}\"")
+set_property(SOURCE src/host/achievement_account.c src/host/achievement_badges.c APPEND PROPERTY COMPILE_DEFINITIONS
+    "RECVX_RA_USER_AGENT=\"RECVX-macOS/${PROJECT_VERSION} (${CMAKE_SYSTEM_NAME})\"")
 # our texts' table: its text goes into the executable as it is, outside the address window (tr.c, res/recvx.rc)
 set_property(SOURCE src/host/tr.c APPEND PROPERTY COMPILE_DEFINITIONS "TR_TABLE_INC=\"${CMAKE_CURRENT_SOURCE_DIR}/src/host/tr_table.inc\"")
 set_property(SOURCE src/host/tr.c APPEND PROPERTY OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/host/tr_table.inc)
@@ -226,7 +248,7 @@ target_compile_options(recvx_platform PRIVATE
     -fno-strict-aliasing -fwrapv ${RECVX_FP_FLAGS}
     -Wall -Wno-unused-function
 )
-target_link_libraries(recvx_platform PRIVATE SDL3::SDL3 imgui miniupnpc::miniupnpc natpmp monocypher zstd_dec)
+target_link_libraries(recvx_platform PRIVATE SDL3::SDL3 imgui miniupnpc::miniupnpc natpmp monocypher zstd_dec recvx_rcheevos)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT RECVX_64BIT)
     target_compile_options(recvx_platform PRIVATE -fno-pie)
 endif()
@@ -258,8 +280,12 @@ else()
 add_executable(recvx ${LAYOUT_PAD_SRC} ${RECVX_RES} $<TARGET_OBJECTS:recvx_game> $<TARGET_OBJECTS:recvx_platform>
                $<$<TARGET_EXISTS:glibc_compat>:$<TARGET_OBJECTS:glibc_compat>>)
 endif()
-target_link_libraries(recvx PRIVATE imgui SDL3::SDL3 miniupnpc::miniupnpc natpmp monocypher zstd_dec m)
+target_link_libraries(recvx PRIVATE imgui SDL3::SDL3 miniupnpc::miniupnpc natpmp monocypher zstd_dec recvx_rcheevos m)
 if(APPLE)
+    target_link_libraries(recvx PRIVATE
+        "-framework Foundation" "-framework Security" "-framework AppKit"
+        "-framework Metal" "-framework MetalFX" "-framework QuartzCore"
+        "-framework IOSurface" "-framework OpenGL")
     target_link_options(recvx PRIVATE
         -Wl,-sectalign,__TEXT,__const,0x4000
         -Wl,-sectalign,__TEXT,__cstring,0x4000
@@ -612,6 +638,7 @@ set(RECVX_LICENSES
     zstd ${zstd_SOURCE_DIR}/LICENSE
     xxhash ${xxhash_SOURCE_DIR}/LICENSE
     bcdec ${bcdec_SOURCE_DIR}/LICENSE
+    rcheevos ${rcheevos_SOURCE_DIR}/LICENSE
     SMAA ${CMAKE_CURRENT_SOURCE_DIR}/licenses/SMAA.txt
     BioRand ${CMAKE_CURRENT_SOURCE_DIR}/licenses/BioRand.txt
     Arm-optimized-routines ${CMAKE_CURRENT_SOURCE_DIR}/licenses/Arm-optimized-routines.txt)

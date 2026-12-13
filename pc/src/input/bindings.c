@@ -29,6 +29,7 @@ const BindRow bind_rows[B_COUNT] = {
     [B_CROSS] = { "cross", "Cross", BG_GAME, 1 },      [B_SQUARE] = { "square", "Square", BG_GAME, 1 },
     [B_QUICKTURN] = { "quickturn", "Quick Turn", BG_GAME, 1 },
     [B_QUICKKNIFE] = { "quickknife", "Quick Knife (Hold)", BG_GAME, 1 },
+    [B_FLASHLIGHT] = { "flashlight", "Flashlight", BG_GAME, 1 },
     [B_TRADE] = { "trade", "Trade (Co-op)", BG_GAME, 1 },
     [B_RELOAD] = { "reload", "Reload", BG_GAME, 1 },
     [B_FREEAIM] = { "freeaim", "Free Aim", BG_GAME, 1 },
@@ -49,6 +50,7 @@ const BindRow bind_rows[B_COUNT] = {
     [B_TPS_OPTIONS] = { "tps_options", "Options", BG_TPS, 2 },
     [B_TPS_RECENTER] = { "tps_recenter", "Center Camera", BG_TPS, 2 },
     [B_TPS_TOGGLE] = { "tps_toggle", "Toggle Third Person", BG_HOTKEY, 0 },
+    [B_MODERN_TOGGLE] = { "modern_toggle", "Toggle Modern Mode", BG_HOTKEY, 0 },
     [B_SETTINGS] = { "settings", "Settings Window", BG_HOTKEY, 0 },
     [B_CHEATS] = { "cheats", "Cheat Menu", BG_HOTKEY, 0 },
     [B_COOP] = { "coop", "Co-op Window", BG_HOTKEY, 0 },
@@ -65,11 +67,11 @@ const BindRow bind_rows[B_COUNT] = {
 
 const int bind_order[B_COUNT] = {
     B_UP, B_DOWN, B_LEFT, B_RIGHT, B_CROSS, B_SQUARE, B_CIRCLE, B_TRIANGLE, B_R1, B_L1, B_R2, B_L2,
-    B_START, B_SELECT, B_R3, B_L3, B_FREEAIM, B_QUICKTURN, B_QUICKKNIFE, B_TRADE, B_RELOAD,
+    B_START, B_SELECT, B_R3, B_L3, B_FREEAIM, B_QUICKTURN, B_QUICKKNIFE, B_FLASHLIGHT, B_TRADE, B_RELOAD,
     B_WPN_HOLD, B_WPN_PAGE, B_WPN1, B_WPN2, B_WPN3, B_WPN4, B_WPN5, B_WPN6, B_WPN7, B_WPN8,
     B_TPS_FWD, B_TPS_BACK, B_TPS_LEFT, B_TPS_RIGHT, B_TPS_RUN, B_TPS_ACTION, B_TPS_CANCEL, B_TPS_STATUS,
     B_TPS_MAP, B_TPS_AIM, B_TPS_FIRE, B_TPS_RELOAD, B_TPS_QUICKTURN, B_TPS_KNIFE, B_TPS_OPTIONS, B_TPS_RECENTER,
-    B_TPS_TOGGLE, B_SETTINGS, B_CHEATS, B_COOP, B_IMPORT, B_FULLSCREEN, B_NOCLIP_UP, B_NOCLIP_DOWN, B_CHEAT_SAVE, B_CHEAT_BOX, B_CHEAT_LOAD, B_DEVCINE, B_SPOILER,
+    B_TPS_TOGGLE, B_MODERN_TOGGLE, B_SETTINGS, B_CHEATS, B_COOP, B_IMPORT, B_FULLSCREEN, B_NOCLIP_UP, B_NOCLIP_DOWN, B_CHEAT_SAVE, B_CHEAT_BOX, B_CHEAT_LOAD, B_DEVCINE, B_SPOILER,
 };
 
 static const int defaults[2][B_COUNT][BIND_SLOTS] = {
@@ -82,13 +84,13 @@ static const int defaults[2][B_COUNT][BIND_SLOTS] = {
         [B_TPS_RUN] = { SC(LSHIFT), SC(RSHIFT) }, [B_TPS_ACTION] = { SC(E) }, [B_TPS_CANCEL] = { SC(Q) },
         [B_TPS_STATUS] = { SC(TAB) }, [B_TPS_MAP] = { SC(M) }, [B_TPS_AIM] = { MB(SDL_BUTTON_RIGHT) },
         [B_TPS_FIRE] = { MB(SDL_BUTTON_LEFT) }, [B_TPS_RELOAD] = { SC(R) },
-        [B_QUICKKNIFE] = { SC(SPACE) }, [B_TRADE] = { SC(T) }, [B_RELOAD] = { SC(R) },   /* R: no game key in any key type */
+        [B_QUICKKNIFE] = { SC(SPACE) }, [B_FLASHLIGHT] = { SC(L) }, [B_TRADE] = { SC(T) }, [B_RELOAD] = { SC(R) },   /* R: no game key in any key type */
         [B_FREEAIM] = { SC(E) },   /* next to aim (W); E is third-person action, which takes it over there */
         [B_WPN1] = { SC(1) }, [B_WPN2] = { SC(2) }, [B_WPN3] = { SC(3) }, [B_WPN4] = { SC(4) },
         [B_WPN5] = { SC(5) }, [B_WPN6] = { SC(6) }, [B_WPN7] = { SC(7) }, [B_WPN8] = { SC(8) },
         [B_WPN_HOLD] = { SC(C) },   /* no game, third-person or hotkey use */
         [B_WPN_PAGE] = { SC(E) },   /* free aim's and third-person action's too: while the wheel is up it is the wheel's */
-        [B_TPS_TOGGLE] = { SC(F5) }, [B_SETTINGS] = { SC(F1) }, [B_CHEATS] = { SC(F2) }, [B_COOP] = { SC(F3) }, [B_IMPORT] = { SC(F9) }, [B_DEVCINE] = { SC(F6) }, [B_SPOILER] = { SC(F8) },
+        [B_TPS_TOGGLE] = { SC(F5) }, [B_MODERN_TOGGLE] = { SC(F7) }, [B_SETTINGS] = { SC(F1) }, [B_CHEATS] = { SC(F2) }, [B_COOP] = { SC(F3) }, [B_IMPORT] = { SC(F9) }, [B_DEVCINE] = { SC(F6) }, [B_SPOILER] = { SC(F8) },
         [B_FULLSCREEN] = { SC(F11) }, [B_NOCLIP_UP] = { SC(PAGEUP) }, [B_NOCLIP_DOWN] = { SC(F), SC(PAGEDOWN) },
     },
     [BIND_PAD] = {

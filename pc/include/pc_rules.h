@@ -5,6 +5,37 @@
 #include "../../decomp/include/ps2/veronica/prog/item.h"
 #include <math.h>
 
+static inline int pc_post_bloom(unsigned int tk_flg, unsigned int ts_flg)
+{
+    unsigned int run = tk_flg & ~ts_flg;
+    return (run & 0x980u) != 0 && (run & (0x10u | 0x600u | 0xFF000u)) == 0;
+}
+
+static inline void pc_light_vertex(const CNK_LIGHT* l, int nl, const float p[3], const float n[3], float wrap, int smooth, float main, float rgb[3])
+{
+    rgb[0] = rgb[1] = rgb[2] = 0.0f;
+    for (int k = 0; k < nl; k++, l++) {
+        float f;
+        if (!l->ulState) continue;
+        if (l->ulMode == 0) {
+            f = (n[0] * l->fCx + n[1] * l->fCy + n[2] * l->fCz + wrap) / (1.0f + wrap);
+            if (!(f > 0.0f)) continue;
+            f *= l->fI * main;
+        } else {
+            const float dx = l->fCx - p[0], dy = l->fCy - p[1], dz = l->fCz - p[2], d2 = dx * dx + dy * dy + dz * dz;
+            if (!(l->fFarRR > d2) || !(d2 > 0.0f)) continue;
+            f = ((n[0] * dx + n[1] * dy + n[2] * dz) / sqrtf(d2) + wrap) / (1.0f + wrap);
+            if (!(f > 0.0f)) continue;
+            if (l->fNearRR < d2) f *= l->fNearRR / d2;
+            if (smooth) {
+                float t = (1.0f - sqrtf(d2 / l->fFarRR)) * 4.0f;
+                if (t < 1.0f) f *= t * t * (3.0f - 2.0f * t);
+            }
+        }
+        rgb[0] += f * l->fR; rgb[1] += f * l->fG; rgb[2] += f * l->fB;
+    }
+}
+
 /* ---------------------------------------------------------------- added enemies (decomp eneset.c) */
 typedef void (*PcEnemyProc)(BH_PWORK*);
 

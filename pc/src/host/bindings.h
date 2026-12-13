@@ -17,6 +17,7 @@ enum {
     B_L2, B_R2, B_L1, B_R1, B_TRIANGLE, B_CIRCLE, B_CROSS, B_SQUARE,
     B_QUICKTURN,                       /* back, then the run button (the game's quick turn) */
     B_QUICKKNIFE,                      /* hold: knife drawn and readied, the weapon before back on release (knife_glue.c) */
+    B_FLASHLIGHT,                      /* toggle flashlight (light_glue.c); L */
     B_TRADE,                           /* co-op: trade request / accept with the partner next to you (coop_glue.c, trade_glue.c) */
     B_RELOAD,                          /* reload the weapon from the inventory's ammo, as on an empty trigger pull (reload_glue.c); R, Aim + Triangle */
     B_FREEAIM,                         /* fixed cameras: aim as the aim button, without the game's turn to a target (pad.c, modern_glue.c); E, LT */
@@ -29,7 +30,7 @@ enum {
     B_TPS_FWD, B_TPS_BACK, B_TPS_LEFT, B_TPS_RIGHT, B_TPS_RUN, B_TPS_ACTION, B_TPS_CANCEL,
     B_TPS_STATUS, B_TPS_MAP, B_TPS_AIM, B_TPS_FIRE, B_TPS_RELOAD, B_TPS_QUICKTURN, B_TPS_KNIFE, B_TPS_OPTIONS, B_TPS_RECENTER,
     /* port hotkeys (keyboard) */
-    B_TPS_TOGGLE, B_SETTINGS, B_CHEATS, B_COOP, B_IMPORT, B_FULLSCREEN, B_NOCLIP_UP, B_NOCLIP_DOWN,
+    B_TPS_TOGGLE, B_MODERN_TOGGLE, B_SETTINGS, B_CHEATS, B_COOP, B_IMPORT, B_FULLSCREEN, B_NOCLIP_UP, B_NOCLIP_DOWN,
     B_CHEAT_SAVE, B_CHEAT_BOX,         /* the F2 cheats Save Now / Open Item Box (CHEAT_SAVE, CHEAT_BOX); no default key */
     B_CHEAT_LOAD,                      /* the F2 Load Game (CHEAT_LOAD); no default key */
     B_DEVCINE,                         /* --dev only: the cutscene log's window (overlay.cpp, docs/DEV_TOOLS.md); F6 */
@@ -88,6 +89,7 @@ void bind_latch_end(void);                                 /* the report's devic
 int  pc_menu_smooth(void);             /* view_glue.c: Smooth menus, and a menu is up */
 int  bind_quickturn(int which, int held);   /* which 0 game, 1 third person: 0 off, 1 hold back, 2 back + run (pad.c) */
 int  pad_quick_knife(void);            /* the quick-knife row is held (pad.c) */
+int  pad_flashlight(void);             /* the flashlight toggle row is held (pad.c) */
 int  pad_reload(void);                 /* a reload row is held (pad.c) */
 int  pad_report_bits(void);            /* the DS2 buttons held in the last pad report (pad.c) */
 int  pad_free_aim(void);               /* the free-aim row raised the weapon in the last pad report (pad.c) */

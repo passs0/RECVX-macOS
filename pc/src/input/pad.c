@@ -252,6 +252,14 @@ int pad_quick_knife(void)
            (gamepad && (bind_held(B_QUICKKNIFE, BIND_PAD, k, 0) || bind_held(B_TPS_KNIFE, BIND_PAD, k, 0)));
 }
 
+int pad_flashlight(void)
+{
+    const bool* k = bind_keys();
+    if (!input_enabled || g_lobby_io.text_on) return 0;
+    return bind_held(B_FLASHLIGHT, BIND_KB, k, tps_mouse_buttons()) ||
+           (gamepad && bind_held(B_FLASHLIGHT, BIND_PAD, k, 0));
+}
+
 /* weapon shortcuts (pc/glue/weapon_glue.c), game thread: the hold row, the wheel's directions and page
    row (also while it takes them), the shortcut rows; keyboard/mouse or the gamepad */
 static int wpn_row(int row, int through)

@@ -72,6 +72,12 @@ strip -rSTx build/pc/recvx
 - **Libraries:** [SDL 3](https://github.com/libsdl-org/SDL), [Dear ImGui](https://github.com/ocornut/imgui), [miniupnpc and libnatpmp](https://github.com/miniupnp), [Monocypher](https://github.com/LoupVaillant/Monocypher), [zstd](https://github.com/facebook/zstd), [xxHash](https://github.com/Cyan4973/xxHash), and [bcdec](https://github.com/iOrange/bcdec) (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 - Built with [Google Antigravity](https://antigravity.google) — macOS RECVX Builder, Retina/fullscreen/input polish, and ISO bundling on top of upstream `recvx-enhanced-port`, steered and playtested by hand.
 
+## Credits
+
+- **[camybiohazard/Project-Veronica](https://github.com/camybiohazard/Project-Veronica)**: Ported renderer optimizations (3-buffer vertex ring, VRR pacing), per-pixel lighting, rechargeable flashlight & screen-space shadows, surface materials & wet surfaces, enhanced fog & volumetric light glow, ambient occlusion, bloom, colour grading, anisotropic filtering, Always Have Knife, Antarctic elevator door fix, and official RetroAchievements integration.
+- **[aikatore/recvx-enhanced-port](https://github.com/aikatore/recvx-enhanced-port)**: Upstream enhanced PC port.
+- **[AshfordFamily/recvx-decomp](https://github.com/AshfordFamily/recvx-decomp)**: Decompilation.
+
 ## License
 
 [MIT](LICENSE)

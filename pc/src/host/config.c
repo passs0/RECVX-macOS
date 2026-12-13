@@ -39,11 +39,15 @@ static const struct { const char* key; int* val; int lo, hi; } keys[] = {
     { "fullscreen_hz", &g_config.fullscreen_hz, 0, 1000 },
     { "borderless_extra", &g_config.borderless_extra, 0, 16 },   /* Windows borderless: 1 px past the monitor, 0 = exactly it */
     { "vsync", &g_config.vsync, 0, 1 },
+    { "vrr", &g_config.vrr, 0, 1 },
     { "fps_limit", &g_config.fps_limit, 0, 5 },
     { "scale", &g_config.scale, 0, 8 },
     { "aspect", &g_config.aspect, 0, 2 },
     { "show_fps", &g_config.show_fps, 0, 1 },
     { "show_ping", &g_config.show_ping, 0, 1 },
+    { "show_achievement_notifications", &g_config.show_achievement_notifications, 0, 1 },
+    { "achievement_notification_sound", &g_config.achievement_notification_sound, 0, 1 },
+    { "RECVX_ACHIEVEMENT_SYNC", &g_config.achievement_sync, 0, 1 },
     { "music_volume", &g_config.music_volume, 0, 100 },
     { "sfx_volume", &g_config.sfx_volume, 0, 100 },
     { "rumble_strength", &g_config.rumble, 0, 100 },
@@ -52,6 +56,26 @@ static const struct { const char* key; int* val; int lo, hi; } keys[] = {
     { "screen_effects", &g_config.screen_effects, 0, 2 },
     { "movie_zoom", &g_config.movie_zoom, 0, 1 },
     { "fog_intensity", &g_config.fog_intensity, 0, 100 },
+    { "fog_style", &g_config.fog_style, 0, 1 },
+    { "fog_glow", &g_config.fog_glow, 0, 1 },
+    { "fog_beam", &g_config.fog_beam, 0, 1 },
+    { "bloom", &g_config.bloom, 0, 1 },
+    { "grading", &g_config.grading, 0, 1 },
+    { "ao", &g_config.ao, 0, 2 },
+    { "light_falloff", &g_config.light_falloff, 0, 1 },
+    { "lighting", &g_config.lighting, 0, 3 },
+    { "light_pixel", &g_config.light_pixel, 0, 1 },
+    { "wet", &g_config.wet, 0, 1 },
+    { "aniso", &g_config.aniso, 0, 4 },
+    { "mat_shine", &g_config.mat_shine, 0, 1 },
+    { "flashlight", &g_config.flashlight, 0, 1 },
+    { "flash_shadow", &g_config.flash_shadow, 0, 1 },
+    { "light_soft", &g_config.light_soft, 0, 1 },
+    { "metalfx", &g_config.metalfx, 0, 1 },
+    { "metal_framegen", &g_config.metal_framegen, 0, 1 },
+    { "hdr", &g_config.hdr, 0, 1 },
+    { "hdr_paper_white", &g_config.hdr_paper_white, 80, 400 },
+    { "hdr_highlights", &g_config.hdr_highlights, 0, 100 },
     { "brightness", &g_config.brightness, -50, 50 },
     { "contrast", &g_config.contrast, 50, 150 },
     { "gamma", &g_config.gamma, 5, 20 },
@@ -63,6 +87,7 @@ static const struct { const char* key; int* val; int lo, hi; } keys[] = {
     { "skip_doors", &g_config.skip_doors, 0, 2 },     /* 0 off, 1 instant, 2 skippable */
     { "fast_loading", &g_config.fast_loading, 0, 1 },
     { "quick_knife", &g_config.quick_knife, 0, 1 },
+    { "knife_always", &g_config.knife_always, 0, 1 },
     { "weapon_shortcuts", &g_config.weapon_shortcuts, 0, 1 },
     { "button_icons", &g_button_icons, 0, 4 },   /* the new menu's button hints: 0 automatic, 1 Xbox, 2 PlayStation, 3 Switch, 4 keyboard */
     { "legacy_menu", &g_legacy_menu, 0, 1 },     /* the old menus (menu_layout.h; --legacy-menu, --new-menu for one run); 1 = Menu Style Legacy */
@@ -308,6 +333,16 @@ void config_load(void)
         else if (!strncmp(line, "coop_server =", 13)) { if (sscanf(line + 13, " %127s", g_coop.server) != 1) g_coop.server[0] = 0; continue; }   /* empty: no server (before coop_server_version: the default, below) */
         else if (sscanf(line, " coop_name = %15[^\r\n]", g_coop.name) == 1) continue;
         else if (sscanf(line, " iso = %1023[^\r\n]", g_config.iso_path) == 1) continue;
+        else if (!strncmp(line, "RECVX_ACHIEVEMENT_TEST =", 24)) {
+            char* cache = trim(line + 24);
+            size_t len = strlen(cache);
+            if (len >= 2 && cache[0] == '"' && cache[len - 1] == '"') {
+                cache[len - 1] = '\0';
+                ++cache;
+            }
+            SDL_strlcpy(g_config.achievement_cache, cache, sizeof(g_config.achievement_cache));
+            continue;
+        }
         else if (sscanf(line, " hd_textures_dir = %1023[^\r\n]", ini_hd_dir) == 1) { SDL_strlcpy(g_config.hd_textures_dir, ini_hd_dir, sizeof(ini_hd_dir)); continue; }
         else if (sscanf(line, " import_dir = %1023[^\r\n]", g_import.dir) == 1) continue;
         else if (sscanf(line, " import_shown_version = %d", &import_shown_version) == 1) continue;   /* F9 imports (pc/src/import) */
@@ -416,6 +451,7 @@ static int write_ini(FILE* f, void* ud)
         fprintf(f, "\n");
     }
     if (g_config.iso_path[0]) fprintf(f, "iso = %s\n", g_config.iso_path);
+    fprintf(f, "RECVX_ACHIEVEMENT_TEST = \"%s\"\n", g_config.achievement_cache);
     if (ini_hd_dir[0]) fprintf(f, "hd_textures_dir = %s\n", ini_hd_dir);   /* not --hd-textures */
     if (g_import.dir[0]) fprintf(f, "import_dir = %s\n", g_import.dir);
     for (int s = 0; s < IMPORT_SOURCES; s++) if (g_import.iso[s][0]) fprintf(f, "import_%s_iso = %s\n", import_sources[s].key, g_import.iso[s]);

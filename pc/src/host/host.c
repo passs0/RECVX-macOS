@@ -12,6 +12,8 @@
 #include "lobby.h"
 #include "bindings.h"
 #include "settings.h"
+#include "achievement_account.h"
+#include "achievement_test.h"
 #include "menu_layout.h"
 #include "biorand.h"
 #include "enemies.h"
@@ -70,6 +72,30 @@ int pc_intro_pressed(int start)
     return n != at;
 }
 int pc_quick_knife_on(void) { return g_config.quick_knife; }
+int pc_knife_always_on(void) { return g_config.knife_always; }
+int pc_fog_enhanced(void) { return g_config.fog_style == 1; }
+int pc_light_falloff(void) { return g_config.light_falloff; }
+#define SOFT_ON 20
+#define WET_ON 100
+int pc_light_soft(void) { return g_config.light_soft ? SOFT_ON : 0; }
+static const int light_modes[4][2] = { { 100, 100 }, { 75, 75 }, { 50, 25 }, { 5, 5 } };
+#define NIGHTMARE_FOG 10
+int pc_light_main(void) { return light_modes[g_config.lighting & 3][0]; }
+int pc_light_ambient(void) { return light_modes[g_config.lighting & 3][1]; }
+int pc_native_3d(void);
+int pc_flashlight_lit(void);
+int pc_wet_active(void);
+int mat_present(void);
+int pc_light_pixel(void) { return (g_config.light_pixel || pc_flashlight_lit() || pc_wet_active() || (g_config.mat_shine > 0 && mat_present())) && pc_native_3d(); }
+int pc_light_wet(void) { return g_config.wet ? WET_ON : 0; }
+#define FLASH_BRIGHTNESS 45
+#define FLASH_RANGE 150
+#define FLASH_BEAM 20
+#define FLASH_BATTERY 4
+#define FLASH_RECHARGE 3
+int pc_flashlight_enabled(void) { return g_config.flashlight; }
+void pc_flashlight_battery_config(int* life, int* recharge) { *life = FLASH_BATTERY; *recharge = FLASH_RECHARGE; }
+void pc_flashlight_config(int* brightness, int* range, int* beam) { *brightness = FLASH_BRIGHTNESS; *range = FLASH_RANGE; *beam = FLASH_BEAM; }
 int pc_weapon_shortcuts_on(void) { return g_config.weapon_shortcuts; }
 int pc_head_blowoff_on(void) { return g_config.head_blowoff; }
 int pc_auto_stairs_on(void) { return g_config.auto_stairs; }
@@ -91,7 +117,12 @@ int pc_menu_smooth_on(void) { return g_config.menu_smooth && g_config.interpolat
 /* fog at i % of the original: the fog density (njCalcFogPower) x 100 / i, so everything's fog is
    that of something i % as far: 50 % = x 2. 0 %: every distance reads the table's nearest
    entry, 254 or 255 of 255 (no fog) */
-float pc_fog_scale(void) { int i = g_config.fog_intensity; return i <= 0 ? 1e6f : 100.0f / i; }
+float pc_fog_scale(void)
+{
+    extern int tps_cam_active;
+    float i = (g_config.lighting == 3 ? NIGHTMARE_FOG : g_config.fog_intensity) * (tps_cam_active ? 0.65f : 1.0f);
+    return i <= 0 ? 1e6f : 100.0f / i;
+}
 int pc_skip_intro_press_start(void)
 {
     static int done;
@@ -127,7 +158,10 @@ float pc_overlay_x(float x)
 
 HostConfig g_config = { .rifle_stack = 1, .window_w = 1280, .window_h = 960, .borderless_extra = 1,.vsync = 1, .log_level = 1, .music_volume = 100, .sfx_volume = 100, .rumble = 100, .interpolate = 1, .menu_smooth = 1, .frame_blend = 0, .aspect = 2, .show_fps = 1, .show_ping = 1,
                        .screen_filter = 1, .cinema_bars = 1, .screen_effects = 1, .native_3d = 1, .model_cull = 1, .native_tex = 1, .hd_textures = 1, .hd_textures_ui = 1, .quick_knife = 1, .weapon_shortcuts = 1, .head_blowoff = 1, .break_free = 0, .item_models = 1,
-                       .skip_doors = 1, .fast_loading = 1, .auto_stairs = 1, .skip_intro = 1, .battle_unlocked = 1, .difficulty_select = 1, .contrast = 100, .gamma = 10, .fog_intensity = 100, .update_check = 1 };   /* first-start defaults; recvx.ini overrides */
+                       .skip_doors = 1, .fast_loading = 1, .auto_stairs = 1, .skip_intro = 1, .battle_unlocked = 1, .difficulty_select = 1, .contrast = 100, .gamma = 10, .fog_intensity = 100, .update_check = 1,
+                       .fog_glow = 1, .fog_beam = 1, .light_falloff = 1, .lighting = 1, .flashlight = 1, .flash_shadow = 1, .mat_shine = 1, .aniso = 4, .dithering = 1,
+                       .metalfx = 1, .hdr_paper_white = 200, .hdr_highlights = 50,
+                       .show_achievement_notifications = 1, .achievement_notification_sound = 1, .achievement_sync = 1, .achievement_cache = "achievements/1303.json" };   /* first-start defaults; recvx.ini overrides */
 SDL_Window* g_window;
 SDL_GLContext g_gl;
 
@@ -241,6 +275,23 @@ void host_pump_events(void)
             else if (ev.key.scancode == SDL_SCANCODE_ESCAPE && !ev.key.repeat) spoiler_key(2);   /* (it closes; else nothing) */
             if (bind_hotkey(&ev, B_TPS_TOGGLE) && !g_lobby_io.text_on) {
                 tps_set_camera_mode((tps_camera_mode() + 1) % 3);   /* Fixed, Over Shoulder, First Person */
+                settings_save_later();
+            }
+            if (bind_hotkey(&ev, B_MODERN_TOGGLE) && !g_lobby_io.text_on) {
+                extern int g_modern_on;
+                int on = !(g_modern_on || g_tps.pad_modern || g_config.quick_knife || g_config.knife_always);
+                g_modern_on = on;
+                g_tps.pad_modern = on;
+                g_tps.aim_walk = on;
+                g_tps.aim_walk_fixed = on;
+                g_tps.auto_aim = on;
+                g_config.quick_knife = on;
+                g_config.knife_always = on;
+                g_config.weapon_shortcuts = on;
+                g_config.auto_stairs = on;
+                g_tps.hud = on ? 1 : 0;
+                tps_set_camera_mode(on ? 1 : 0);
+                host_log("mode: %s\n", on ? "Modern" : "Classic PS2");
                 settings_save_later();
             }
             break;
@@ -631,6 +682,7 @@ int main(int argc, char** argv)
     audio_init();
 
     stream_init();
+    achievement_test_initialize();
 #ifdef __ANDROID__
     {   /* the game thread's stack as on Linux and Windows (8 MB; bionic's default is 1 MB): packets in the game's locals */
         SDL_PropertiesID tp = SDL_CreateProperties();
@@ -643,6 +695,7 @@ int main(int argc, char** argv)
 #else
     if (!SDL_CreateThread(game_thread, "game", NULL)) host_fatal("Cannot start the game: %s", SDL_GetError());
 #endif
+    achievement_account_restore();
     host_thread_priority();
 #ifdef __ANDROID__
     if (setjmp(quit_jmp)) return 0;   /* (quit) */
