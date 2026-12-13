@@ -132,10 +132,12 @@ static unsigned int ensure_shared(SharedSurface* s, int w, int h)
                                            w, h, GL_RGBA, GL_HALF_FLOAT, s->surf, 0);
     if (cerr != kCGLNoError) { release_shared(s); return 0; }
 
+    GLint prev_fbo = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &prev_fbo);
     glGenFramebuffers(1, &s->gl_fbo);
     glBindFramebuffer(GL_FRAMEBUFFER, s->gl_fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_RECTANGLE, s->gl_tex, 0);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)prev_fbo);
     s->w = w; s->h = h;
     return s->gl_fbo;
 }
