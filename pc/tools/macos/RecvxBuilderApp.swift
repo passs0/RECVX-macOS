@@ -481,10 +481,10 @@ final class BuilderModel: ObservableObject {
         let cmakePath = repoRoot.appendingPathComponent("CMakeLists.txt")
         guard let text = try? String(contentsOf: cmakePath, encoding: .utf8),
               let range = text.range(of: #"project\(recvx_pc VERSION ([0-9.]+)"#, options: .regularExpression) else {
-            return "0.8.3"
+            return "0.8.4"
         }
         let match = String(text[range])
-        return match.components(separatedBy: " ").last ?? "0.8.3"
+        return match.components(separatedBy: " ").last ?? "0.8.4"
     }
 
     private func findTool(_ name: String, pathEnv: String) -> String? {

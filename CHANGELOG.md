@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.4 (2026-12-13)
+
+### macOS & Graphics Enhancements
+- **MetalFX Spatial Upscaling, Metal Frame Gen & EDR HDR**: Zero-copy `IOSurface` OpenGL-to-Metal bridge (`macos_metal.m`) with `MTLFXSpatialScaler`, macOS 26+ `MTLFXFrameInterpolatorDescriptor` pacing, and `CAMetalLayer` Extended Dynamic Range (`kCGColorSpaceExtendedLinearSRGB`) output.
+- **Apple Game Mode**: Enabled `LSSupportsGameMode` and `GCSupportsGameMode` in generated macOS `.app` bundles.
+- **Lighting, Fog, Materials & Post-Processing** *(ported from `camybiohazard/Project-Veronica`)*: Per-pixel lighting, 4 lighting modes, smooth falloff, rechargeable flashlight (`L` key) with screen-space shadows, surface materials (`materials.ini`), wet surfaces, enhanced fog/glow/beam, ambient occlusion, bloom, colour grading, 16x anisotropic filtering, and 3-buffer vertex ring.
+- **VRR / ProMotion Pacing**: Adaptive swap-interval pacing (`vrr`, `vrr_ceiling`, `min_swap_interval`).
+- **RetroAchievements (`rcheevos v12.5.0`)**: Official SLUS-20184 Normal mode achievement tracking with native `NSURLSession` HTTP and macOS Keychain credential storage.
+- **Modern Mechanics & Fixes** *(ported from `camybiohazard/Project-Veronica`)*: Antarctic pipe corridor flickering door fix, Always Have Knife (`knife_always`), and live Classic ↔ Modern toggle (`F7`).
+
+### Upstream v0.8.4 Fixes & Optimizations
+- **Renderer CPU Time**: Cached GL state in `gl_loader`, batched static + blended strips in in-between images, and skipped redundant first-pass draws in two-pass alpha-test batches.
+- **HD Texture Census & Preloading**: Added `hd_census.bin` indexing, room-ahead preloading (`hd_textures_rooms.txt`), per-frame budget enforcement under fades, and black-frame loading on first visits.
+- **Co-op Posed-Enemy Crash Fix**: Preserved event pose (`mode0 5`) on handoff and guarded `bhEne01_MV00` against divide-by-zero on empty motion frames.
+
 ## 0.8.3 (2026-12-05)
 
 > [!NOTE]
