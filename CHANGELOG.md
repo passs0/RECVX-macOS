@@ -3,7 +3,7 @@
 ## 0.8.4 (2026-12-13)
 
 ### macOS & Graphics Enhancements
-- **MetalFX Spatial Upscaling, Metal Frame Gen & EDR HDR**: Zero-copy `IOSurface` OpenGL-to-Metal bridge (`macos_metal.m`) with `MTLFXSpatialScaler`, macOS 26+ `MTLFXFrameInterpolatorDescriptor` pacing, and `CAMetalLayer` Extended Dynamic Range (`kCGColorSpaceExtendedLinearSRGB`) output.
+- **MetalFX Spatial Upscaling, Metal Frame Gen & EDR HDR**: Zero-copy `IOSurface` OpenGL-to-Metal bridge (`macos_metal.m`) with `MTLFXSpatialScaler`, macOS 26+ `MTLFXFrameInterpolatorDescriptor` pacing, `CAMetalLayer` Extended Dynamic Range (`kCGColorSpaceExtendedLinearSRGB`) output, fixed `'RGhA'` `IOSurface` HDR pixel format (`@((uint32_t)'RGhA')`), and `GL_SILENCE_DEPRECATION` cleanup.
 - **Apple Game Mode**: Enabled `LSSupportsGameMode` and `GCSupportsGameMode` in generated macOS `.app` bundles.
 - **Lighting, Fog, Materials & Post-Processing** *(ported from `camybiohazard/Project-Veronica`)*: Per-pixel lighting, 4 lighting modes, smooth falloff, rechargeable flashlight (`L` key) with screen-space shadows, surface materials (`materials.ini`), wet surfaces, enhanced fog/glow/beam, ambient occlusion, bloom, colour grading, 16x anisotropic filtering, and 3-buffer vertex ring.
 - **VRR / ProMotion Pacing**: Adaptive swap-interval pacing (`vrr`, `vrr_ceiling`, `min_swap_interval`).

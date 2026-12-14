@@ -19,7 +19,7 @@
 
 - **RECVX Builder (`MakeRecvxApp.command`):** Native Swift macOS app builder that checks dependencies, compiles the port without Xcode, bundles cover-art icons, strips binary size (`-Osize`, `strip -rSTx`), and packages **`Resident Evil Code - Veronica X.app`** in `/Applications` (with the ISO bundled inside by default so you can delete the original `.iso`).
 - **macOS display & input polish:** Retina-aware scaling, auto-hiding cursor, `F11` native fullscreen, original PS2 defaults for non-graphics enhancements, and OTS aim snap when Aim Assist is enabled.
-- **Graphics & cameras:** Widescreen support, up to `8×` internal resolution, anti-aliasing, Smoother Motion frame interpolation, optional HUD, PCSX2 HD texture packs, and three camera modes (Fixed, Over Shoulder, First Person).
+- **Graphics & cameras:** Widescreen support, up to `8×` internal resolution, anti-aliasing, MetalFX Spatial Upscaling & EDR HDR (with fixed `'RGhA'` `IOSurface` pixel format and clean OpenGL deprecation handling in `macos_metal.m`), Smoother Motion frame interpolation, optional HUD, PCSX2 HD texture packs, and three camera modes (Fixed, Over Shoulder, First Person).
 - **Randomizers & online co-op:** Quick knife, weapon shortcuts, door-skip options, built-in BioRand seed generator with spoiler log, enemy/cast randomizers, and two-player co-op over LAN or internet room codes.
 - **Asset imports:** Optional character, voice, and language imports from your own copies of *Resident Evil Outbreak File #2*, *Umbrella Chronicles*, *Darkside Chronicles*, and *Code: Veronica* (Dreamcast).
 

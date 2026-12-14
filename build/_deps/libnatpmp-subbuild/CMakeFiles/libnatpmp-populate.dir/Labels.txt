@@ -1,0 +1,14 @@
+# Target labels
+ libnatpmp-populate
+# Source files and their labels
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/CMakeFiles/libnatpmp-populate
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/CMakeFiles/libnatpmp-populate.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/CMakeFiles/libnatpmp-populate-complete.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/libnatpmp-populate-prefix/src/libnatpmp-populate-stamp/libnatpmp-populate-build.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/libnatpmp-populate-prefix/src/libnatpmp-populate-stamp/libnatpmp-populate-configure.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/libnatpmp-populate-prefix/src/libnatpmp-populate-stamp/libnatpmp-populate-download.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/libnatpmp-populate-prefix/src/libnatpmp-populate-stamp/libnatpmp-populate-install.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/libnatpmp-populate-prefix/src/libnatpmp-populate-stamp/libnatpmp-populate-mkdir.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/libnatpmp-populate-prefix/src/libnatpmp-populate-stamp/libnatpmp-populate-patch.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/libnatpmp-populate-prefix/src/libnatpmp-populate-stamp/libnatpmp-populate-test.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/libnatpmp-populate-prefix/src/libnatpmp-populate-stamp/libnatpmp-populate-update.rule

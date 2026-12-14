@@ -1,0 +1,21 @@
+# ninja log v7
+0	18	1797289516859359585	zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-mkdir	997202bb2a68956d
+0	18	1797289516859359585	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-mkdir	997202bb2a68956d
+18	2284	1797289519126024208	zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-download	95ca3ed3f2575f7b
+18	2284	1797289519126024208	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-download	95ca3ed3f2575f7b
+2284	2301	1797289519142462405	zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-update	4e6098f9275df4d6
+2284	2301	1797289519142462405	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-update	4e6098f9275df4d6
+2301	2315	1797289519156548431	zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-patch	4c78da4dd375fa62
+2301	2315	1797289519156548431	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-patch	4c78da4dd375fa62
+2315	2330	1797289519171476668	zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-configure	e39b302cbdd4cce4
+2315	2330	1797289519171476668	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-configure	e39b302cbdd4cce4
+2330	2346	1797289519187969907	zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-build	c8dbd644b37f3240
+2330	2346	1797289519187969907	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-build	c8dbd644b37f3240
+2346	2362	1797289519203914812	zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-install	5d0749592d013fe
+2346	2362	1797289519203914812	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-install	5d0749592d013fe
+2362	2377	1797289519218757048	zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-test	dc853399b49b3819
+2362	2377	1797289519218757048	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-test	dc853399b49b3819
+2377	2401	1797289519242291050	CMakeFiles/zstd-populate-complete	36c13dd91f35202b
+2377	2401	1797289519242291050	zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-done	36c13dd91f35202b
+2377	2401	1797289519242291050	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/CMakeFiles/zstd-populate-complete	36c13dd91f35202b
+2377	2401	1797289519242291050	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-done	36c13dd91f35202b

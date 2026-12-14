@@ -1,0 +1,21 @@
+# ninja log v7
+0	18	1797289523840953002	bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-mkdir	24b78ce4ae220e9e
+0	18	1797289523840953002	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-mkdir	24b78ce4ae220e9e
+19	1327	1797289525149033703	bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-download	2eae7a6411c3c267
+19	1327	1797289525149033703	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-download	2eae7a6411c3c267
+1327	1346	1797289525168445656	bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-update	963c9d94a83ea87d
+1327	1346	1797289525168445656	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-update	963c9d94a83ea87d
+1346	1364	1797289525186003481	bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-patch	4ca5fd82f5f740f0
+1346	1364	1797289525186003481	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-patch	4ca5fd82f5f740f0
+1364	1382	1797289525204090097	bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-configure	9d8fa8b29f0d00d
+1364	1382	1797289525204090097	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-configure	9d8fa8b29f0d00d
+1382	1399	1797289525221035046	bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-build	4a3de9c571fbacd1
+1382	1399	1797289525221035046	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-build	4a3de9c571fbacd1
+1399	1416	1797289525238229411	bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-install	b9976d6c2528342
+1399	1416	1797289525238229411	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-install	b9976d6c2528342
+1416	1432	1797289525254574317	bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-test	852a30343e3e137f
+1416	1432	1797289525254574317	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-test	852a30343e3e137f
+1432	1455	1797289525278148944	CMakeFiles/bcdec-populate-complete	7ea69b11c1c82af3
+1432	1455	1797289525278148944	bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-done	7ea69b11c1c82af3
+1432	1455	1797289525278148944	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/CMakeFiles/bcdec-populate-complete	7ea69b11c1c82af3
+1432	1455	1797289525278148944	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-done	7ea69b11c1c82af3
