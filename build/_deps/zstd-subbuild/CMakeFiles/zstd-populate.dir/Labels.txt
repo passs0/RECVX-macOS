@@ -1,0 +1,14 @@
+# Target labels
+ zstd-populate
+# Source files and their labels
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/CMakeFiles/zstd-populate
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/CMakeFiles/zstd-populate.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/CMakeFiles/zstd-populate-complete.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-build.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-configure.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-download.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-install.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-mkdir.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-patch.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-test.rule
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/zstd-populate-prefix/src/zstd-populate-stamp/zstd-populate-update.rule

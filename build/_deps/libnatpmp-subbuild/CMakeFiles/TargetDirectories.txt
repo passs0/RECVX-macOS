@@ -1,0 +1,3 @@
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/CMakeFiles/libnatpmp-populate.dir
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/CMakeFiles/edit_cache.dir
+/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-subbuild/CMakeFiles/rebuild_cache.dir

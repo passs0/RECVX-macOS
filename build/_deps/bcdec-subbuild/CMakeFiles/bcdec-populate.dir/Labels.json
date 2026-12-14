@@ -1,0 +1,46 @@
+{
+	"sources" : 
+	[
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/CMakeFiles/bcdec-populate"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/CMakeFiles/bcdec-populate.rule"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/CMakeFiles/bcdec-populate-complete.rule"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-build.rule"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-configure.rule"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-download.rule"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-install.rule"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-mkdir.rule"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-patch.rule"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-test.rule"
+		},
+		{
+			"file" : "/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/bcdec-subbuild/bcdec-populate-prefix/src/bcdec-populate-stamp/bcdec-populate-update.rule"
+		}
+	],
+	"target" : 
+	{
+		"labels" : 
+		[
+			"bcdec-populate"
+		],
+		"name" : "bcdec-populate"
+	}
+}

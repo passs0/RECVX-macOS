@@ -1,3 +1,6 @@
+#ifndef GL_SILENCE_DEPRECATION
+#define GL_SILENCE_DEPRECATION
+#endif
 #import <AppKit/AppKit.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <IOSurface/IOSurface.h>
@@ -110,7 +113,7 @@ static unsigned int ensure_shared(SharedSurface* s, int w, int h)
         (id)kIOSurfaceWidth: @(w),
         (id)kIOSurfaceHeight: @(h),
         (id)kIOSurfaceBytesPerElement: @(8),
-        (id)kIOSurfacePixelFormat: @('RGhA')
+        (id)kIOSurfacePixelFormat: @((uint32_t)'RGhA')
     };
     s->surf = IOSurfaceCreate((__bridge CFDictionaryRef)props);
     if (!s->surf) return 0;

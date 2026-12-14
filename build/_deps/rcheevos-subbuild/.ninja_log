@@ -1,0 +1,21 @@
+# ninja log v7
+1	17	1797289520658608996	rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-mkdir	6a52544a092d8853
+1	17	1797289520658608996	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-mkdir	6a52544a092d8853
+17	1391	1797289522032311696	rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-download	cda6125886efda3c
+17	1391	1797289522032311696	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-download	cda6125886efda3c
+1391	1408	1797289522049252894	rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-update	9cea8e2e6d0311b
+1391	1408	1797289522049252894	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-update	9cea8e2e6d0311b
+1408	1424	1797289522065869675	rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-patch	e4fa240cb52930bd
+1408	1424	1797289522065869675	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-patch	e4fa240cb52930bd
+1424	1439	1797289522080983495	rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-configure	e1cc75d226ed689a
+1424	1439	1797289522080983495	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-configure	e1cc75d226ed689a
+1439	1454	1797289522095722606	rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-build	53540db874c3dd31
+1439	1454	1797289522095722606	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-build	53540db874c3dd31
+1454	1469	1797289522110286800	rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-install	58375a1a9b96dfa1
+1454	1469	1797289522110286800	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-install	58375a1a9b96dfa1
+1469	1483	1797289522124885494	rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-test	35b8a16f22cc2287
+1469	1483	1797289522124885494	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-test	35b8a16f22cc2287
+1483	1504	1797289522145528991	CMakeFiles/rcheevos-populate-complete	32ad0de602e9bf01
+1483	1504	1797289522145528991	rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-done	32ad0de602e9bf01
+1483	1504	1797289522145528991	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/CMakeFiles/rcheevos-populate-complete	32ad0de602e9bf01
+1483	1504	1797289522145528991	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/rcheevos-populate-prefix/src/rcheevos-populate-stamp/rcheevos-populate-done	32ad0de602e9bf01

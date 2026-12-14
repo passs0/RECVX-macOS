@@ -1,0 +1,21 @@
+# ninja log v7
+1	18	1797289514090308728	miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-mkdir	8f6df4844a8c4166
+1	18	1797289514090308728	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-mkdir	8f6df4844a8c4166
+18	1350	1797289515422160391	miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-download	588dfa6e32144598
+18	1350	1797289515422160391	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-download	588dfa6e32144598
+1350	1372	1797289515443234347	miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-update	984549767a476ec5
+1350	1372	1797289515443234347	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-update	984549767a476ec5
+1372	1388	1797289515460565380	miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-patch	ec2eadf9d6b3a42c
+1372	1388	1797289515460565380	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-patch	ec2eadf9d6b3a42c
+1388	1407	1797289515479611373	miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-configure	e5d90167a3ec55af
+1388	1407	1797289515479611373	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-configure	e5d90167a3ec55af
+1407	1424	1797289515496206113	miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-build	811b21bfb8fc32a9
+1407	1424	1797289515496206113	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-build	811b21bfb8fc32a9
+1424	1440	1797289515512754769	miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-install	a16e1372034319a4
+1424	1440	1797289515512754769	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-install	a16e1372034319a4
+1440	1456	1797289515529083091	miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-test	f32ec36aa607b262
+1440	1456	1797289515529083091	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-test	f32ec36aa607b262
+1457	1481	1797289515552558385	CMakeFiles/miniupnpc-populate-complete	23f48248ee967c1
+1457	1481	1797289515552558385	miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-done	23f48248ee967c1
+1457	1481	1797289515552558385	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/CMakeFiles/miniupnpc-populate-complete	23f48248ee967c1
+1457	1481	1797289515552558385	/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/miniupnpc-subbuild/miniupnpc-populate-prefix/src/miniupnpc-populate-stamp/miniupnpc-populate-done	23f48248ee967c1
