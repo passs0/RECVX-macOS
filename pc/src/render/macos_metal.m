@@ -16,6 +16,7 @@
 static id<MTLDevice> g_dev;
 static id<MTLCommandQueue> g_queue;
 static CAMetalLayer* g_layer;
+static int g_perf_hud;
 static id<MTLRenderPipelineState> g_comp_pipe;
 static id<MTLFXSpatialScaler> g_scaler;
 static int g_scaler_iw, g_scaler_ih, g_scaler_ow, g_scaler_oh, g_scaler_hdr;
@@ -189,6 +190,7 @@ void macos_metal_set_active(SDL_Window* win, int active, int hdr)
     g_layer.frame = view.bounds;
     g_layer.contentsScale = nsw.backingScaleFactor;
     g_layer.wantsExtendedDynamicRangeContent = hdr ? YES : NO;
+    g_layer.developerHUDProperties = g_perf_hud ? @{ @"mode": @"default" } : nil;
     CGColorSpaceRef cs = CGColorSpaceCreateWithName(hdr ? kCGColorSpaceExtendedLinearSRGB : kCGColorSpaceSRGB);
     if (cs) { g_layer.colorspace = cs; CGColorSpaceRelease(cs); }
 }
@@ -202,8 +204,9 @@ void macos_metal_present(SDL_Window* win, int game_w, int game_h,
                          int paper_white, int highlights, int vsync)
 {
     (void)framegen;
-    if (!g_layer || !g_game_surf.mtl_tex || ww <= 0 || wh <= 0) return;
+    if (!g_game_surf.mtl_tex || ww <= 0 || wh <= 0) return;
     macos_metal_set_active(win, 1, hdr);
+    if (!g_layer) return;
     g_layer.drawableSize = CGSizeMake(ww, wh);
     g_layer.displaySyncEnabled = vsync ? YES : NO;
 
@@ -278,6 +281,14 @@ void macos_metal_present(SDL_Window* win, int game_w, int game_h,
 
     [cmd presentDrawable:drawable];
     [cmd commit];
+}
+
+void macos_metal_set_perf_hud(int enabled)
+{
+    g_perf_hud = enabled ? 1 : 0;
+    if (g_layer) {
+        g_layer.developerHUDProperties = g_perf_hud ? @{ @"mode": @"default" } : nil;
+    }
 }
 
 void macos_metal_shutdown(void)

@@ -31,6 +31,9 @@ extern "C" {
 #include "achievement_test.h"
 #include "achievement_account.h"
 #include "achievement_badges.h"
+#ifdef __APPLE__
+#include "macos_ui.h"
+#endif
 #include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
@@ -72,6 +75,77 @@ void overlay_init(void* window, void* gl_context)
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;   /* our settings live in recvx.ini */
     ImGui::StyleColorsDark();
+#ifdef __APPLE__
+    {
+        ImGuiIO& io = ImGui::GetIO();
+        ImFontConfig fc;
+        fc.OversampleH = 2;
+        fc.OversampleV = 2;
+        fc.PixelSnapH = false;
+        if (!io.Fonts->AddFontFromFileTTF("/System/Library/Fonts/SFNS.ttf", 13.0f, &fc)) {
+            io.Fonts->AddFontDefault();
+        }
+        ImGuiStyle& st = ImGui::GetStyle();
+        st.WindowRounding = 14.0f;
+        st.ChildRounding = 10.0f;
+        st.FrameRounding = 7.0f;
+        st.PopupRounding = 10.0f;
+        st.ScrollbarRounding = 9.0f;
+        st.GrabRounding = 7.0f;
+        st.TabRounding = 7.0f;
+        st.WindowBorderSize = 1.0f;
+        st.ChildBorderSize = 1.0f;
+        st.PopupBorderSize = 1.0f;
+        st.FrameBorderSize = 0.0f;
+        st.WindowPadding = ImVec2(18.0f, 16.0f);
+        st.FramePadding = ImVec2(10.0f, 6.0f);
+        st.ItemSpacing = ImVec2(10.0f, 8.0f);
+        st.ItemInnerSpacing = ImVec2(8.0f, 6.0f);
+        st.ScrollbarSize = 11.0f;
+        st.GrabMinSize = 12.0f;
+        st.WindowTitleAlign = ImVec2(0.5f, 0.5f);
+
+        ImVec4* c = st.Colors;
+        const ImVec4 accent = ImVec4(0.04f, 0.52f, 1.00f, 1.00f);       /* macOS System Blue */
+        const ImVec4 accentHi = ImVec4(0.16f, 0.60f, 1.00f, 1.00f);
+        const ImVec4 accentLo = ImVec4(0.04f, 0.44f, 0.88f, 1.00f);
+        c[ImGuiCol_Text]                 = ImVec4(0.96f, 0.96f, 0.97f, 1.00f);
+        c[ImGuiCol_TextDisabled]         = ImVec4(0.58f, 0.58f, 0.62f, 1.00f);
+        c[ImGuiCol_WindowBg]             = ImVec4(0.11f, 0.11f, 0.12f, 0.90f);
+        c[ImGuiCol_ChildBg]              = ImVec4(0.15f, 0.15f, 0.17f, 0.55f);
+        c[ImGuiCol_PopupBg]              = ImVec4(0.14f, 0.14f, 0.16f, 0.96f);
+        c[ImGuiCol_Border]               = ImVec4(1.00f, 1.00f, 1.00f, 0.13f);
+        c[ImGuiCol_BorderShadow]         = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        c[ImGuiCol_FrameBg]              = ImVec4(0.24f, 0.24f, 0.27f, 0.72f);
+        c[ImGuiCol_FrameBgHovered]       = ImVec4(0.30f, 0.30f, 0.34f, 0.85f);
+        c[ImGuiCol_FrameBgActive]        = ImVec4(0.35f, 0.35f, 0.39f, 0.95f);
+        c[ImGuiCol_TitleBg]              = ImVec4(0.13f, 0.13f, 0.15f, 0.94f);
+        c[ImGuiCol_TitleBgActive]        = ImVec4(0.16f, 0.16f, 0.18f, 0.96f);
+        c[ImGuiCol_TitleBgCollapsed]     = ImVec4(0.13f, 0.13f, 0.15f, 0.75f);
+        c[ImGuiCol_MenuBarBg]            = ImVec4(0.14f, 0.14f, 0.16f, 1.00f);
+        c[ImGuiCol_ScrollbarBg]          = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        c[ImGuiCol_ScrollbarGrab]        = ImVec4(1.00f, 1.00f, 1.00f, 0.22f);
+        c[ImGuiCol_ScrollbarGrabHovered] = ImVec4(1.00f, 1.00f, 1.00f, 0.36f);
+        c[ImGuiCol_ScrollbarGrabActive]  = ImVec4(1.00f, 1.00f, 1.00f, 0.48f);
+        c[ImGuiCol_CheckMark]            = accent;
+        c[ImGuiCol_SliderGrab]           = ImVec4(0.95f, 0.95f, 0.97f, 1.00f);
+        c[ImGuiCol_SliderGrabActive]     = accent;
+        c[ImGuiCol_Button]               = ImVec4(0.26f, 0.26f, 0.29f, 0.85f);
+        c[ImGuiCol_ButtonHovered]        = ImVec4(0.33f, 0.33f, 0.37f, 0.95f);
+        c[ImGuiCol_ButtonActive]         = accentLo;
+        c[ImGuiCol_Header]               = ImVec4(0.04f, 0.52f, 1.00f, 0.28f);
+        c[ImGuiCol_HeaderHovered]        = ImVec4(0.04f, 0.52f, 1.00f, 0.45f);
+        c[ImGuiCol_HeaderActive]         = accent;
+        c[ImGuiCol_Separator]            = ImVec4(1.00f, 1.00f, 1.00f, 0.10f);
+        c[ImGuiCol_SeparatorHovered]     = accentHi;
+        c[ImGuiCol_SeparatorActive]      = accent;
+        c[ImGuiCol_Tab]                  = ImVec4(0.20f, 0.20f, 0.22f, 0.85f);
+        c[ImGuiCol_TabHovered]           = ImVec4(0.28f, 0.28f, 0.31f, 0.95f);
+        c[ImGuiCol_TabSelected]          = accent;
+        c[ImGuiCol_TabDimmed]            = ImVec4(0.16f, 0.16f, 0.18f, 0.85f);
+        c[ImGuiCol_TabDimmedSelected]    = ImVec4(0.04f, 0.52f, 1.00f, 0.55f);
+    }
+#endif
 #ifdef __ANDROID__
     {   /* a phone's 13 px font was under a millimetre and its check boxes about one: the font and every size in dp, and the
            touch targets bigger by TouchExtraPadding (the desktop scales the font with the window height: overlay_frame) */
@@ -93,7 +167,14 @@ void overlay_init(void* window, void* gl_context)
     coop_visible = show && !strcmp(show, "3");
 }
 
-extern "C" int overlay_windows_open(void) { return visible || cheats_visible || coop_visible || import_visible || devcine_visible; }
+extern "C" int overlay_windows_open(void)
+{
+#ifdef __APPLE__
+    return visible || cheats_visible || coop_visible || import_visible || devcine_visible || macos_ui_is_open();
+#else
+    return visible || cheats_visible || coop_visible || import_visible || devcine_visible;
+#endif
+}
 
 int overlay_event(const void* e)
 {
@@ -130,11 +211,19 @@ int overlay_event(const void* e)
         return 1;
     }
     if (bind_hotkey(ev, B_SETTINGS)) {
+#ifdef __APPLE__
+        macos_ui_toggle_settings();
+#else
         visible = !visible;
+#endif
         return 1;
     }
     if (bind_hotkey(ev, B_CHEATS)) {
+#ifdef __APPLE__
+        macos_ui_toggle_cheats();
+#else
         cheats_visible = !cheats_visible;
+#endif
         return 1;
     }
     if (bind_hotkey(ev, B_COOP)) {
@@ -1736,7 +1825,11 @@ static void overlay_frame(void)
     if (open_account) account_visible = true;
     bool devcine_on = g_dev_tools && (devcine_visible || g_devcine_show);   /* --dev cutscene log */
     if (int w = __atomic_exchange_n(&open_req, 0, __ATOMIC_ACQ_REL)) {   /* (the new menu's pause: Advanced Tools, CO-OP, Import Languages) */
+#ifdef __APPLE__
+        if (w == 2) macos_ui_show_cheats(1);
+#else
         if (w == 2) cheats_visible = true;
+#endif
         else if (w == 3) coop_visible = true;
         else if (w == 4) import_visible = g_dev_mode != 0;
         ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
@@ -1747,6 +1840,9 @@ static void overlay_frame(void)
     }
     if (key_hold && !bind_keys()[key_hold]) key_hold = 0;
     bool windows = visible || cheats_visible || coop_visible || import_visible || account_visible || (g_dev_tools && devcine_visible);
+#ifdef __APPLE__
+    windows = windows || macos_ui_is_open();
+#endif
     pad_set_game_input_enabled(!windows && !pad_hold && !key_hold && !touch_editing());   /* (the touch layout editor takes the touches) */
     tps_update_mouse_mode(win, windows);
     menu_mouse_update(win, windows);
@@ -1843,6 +1939,7 @@ static void overlay_frame(void)
         else ImGui::Text(tr("%.1f fps"), ImGui::GetIO().Framerate);
         ImGui::End();
     }
+#ifndef __APPLE__
     if (g_perf_graph) {   /* the new menu's Performance Graph: F1's Performance section as a panel, under the frame rate */
         ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 10, (g_config.show_fps || ping) ? 50.0f : 10.0f), ImGuiCond_Always, ImVec2(1, 0));
         ImGui::SetNextWindowSize(ImVec2(420.0f * ImGui::GetStyle().FontScaleDpi, 0));
@@ -1852,6 +1949,7 @@ static void overlay_frame(void)
         perf_body();
         ImGui::End();
     }
+#endif
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }

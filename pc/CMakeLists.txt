@@ -205,7 +205,9 @@ file(GLOB_RECURSE PLATFORM_SOURCES CONFIGURE_DEPENDS
 if(APPLE)
     list(APPEND PLATFORM_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/src/host/macos_http.m
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/host/macos_ui.m
         ${CMAKE_CURRENT_SOURCE_DIR}/src/render/macos_metal.m)
+    set_property(SOURCE src/host/macos_ui.m APPEND PROPERTY COMPILE_OPTIONS -fobjc-arc)
 endif()
 if(NOT ANDROID)   # (the Android app's glue: lifecycle, the disc image through the system's file picker, logcat)
     list(FILTER PLATFORM_SOURCES EXCLUDE REGEX "/src/host/(android|biorand_zip)\\.c$")   # (and Import BioRand Pack: the desktop generates packs)

@@ -2934,7 +2934,8 @@ static int bloom_chain(GLuint tex, const float rect[4], int vw, int vh)
 static int metal_presenter_active(void)
 {
 #ifdef __APPLE__
-    return (g_config.metalfx || g_config.metal_framegen || g_config.hdr) && macos_metal_available();
+    extern int g_perf_graph;
+    return (g_config.metalfx || g_config.metal_framegen || g_config.hdr || g_perf_graph) && macos_metal_available();
 #else
     return 0;
 #endif
@@ -3652,6 +3653,8 @@ uint64_t gs_present(const struct Frame* cur, float t, uint64_t min_swap_interval
         int gw = (int)ceilf(dw * g_scale), gh = (int)ceilf(480.0f * g_scale);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         gl_Finish();
+        extern int g_perf_graph;
+        macos_metal_set_perf_hud(g_perf_graph);
         macos_metal_present(g_window, gw > 0 ? gw : 1, gh > 0 ? gh : 1,
                             vx, vy, vw, vh, ww, wh,
                             g_config.metalfx, g_config.metal_framegen,

@@ -19,6 +19,7 @@ void macos_metal_present(struct SDL_Window* win, int game_w, int game_h,
                          int vx, int vy, int vw, int vh, int ww, int wh,
                          int metalfx, int framegen, int hdr,
                          int paper_white, int highlights, int vsync);
+void macos_metal_set_perf_hud(int enabled);
 void macos_metal_shutdown(void);
 
 #ifdef __cplusplus
