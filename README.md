@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="pc/tools/macos/cover.png" width="160" alt="Resident Evil Code: Veronica X Cover" />
+  <img src="pc/tools/macos/icon_mac.png" width="160" height="160" alt="Resident Evil Code: Veronica X Cover" />
 </p>
 
 <h1 align="center">RECVX-macOS</h1>
