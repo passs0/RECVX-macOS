@@ -402,6 +402,11 @@ final class BuilderModel: ObservableObject {
             return (try? fm.copyItem(at: source, to: outputIcns)) != nil
         }
 
+        guard let sourceImage = NSImage(contentsOf: source),
+              let squirclePNGData = renderMacOSSquirclePNG(from: sourceImage, canvasSize: 1024) else {
+            return false
+        }
+
         let tmpDir = fm.temporaryDirectory.appendingPathComponent("recvx_icns_\(UUID().uuidString)")
         defer { try? fm.removeItem(at: tmpDir) }
         try? fm.createDirectory(at: tmpDir, withIntermediateDirectories: true)
@@ -410,9 +415,12 @@ final class BuilderModel: ObservableObject {
         let iconset = tmpDir.appendingPathComponent("AppIcon.iconset")
         try? fm.createDirectory(at: iconset, withIntermediateDirectories: true)
 
-        guard runSyncTool("/usr/bin/sips", ["-s", "format", "png", "-z", "1024", "1024", source.path, "--out", squarePNG.path]) else {
+        do {
+            try squirclePNGData.write(to: squarePNG)
+        } catch {
             return false
         }
+
         for size in [16, 32, 64, 128, 256, 512] {
             let s1 = iconset.appendingPathComponent("icon_\(size)x\(size).png").path
             let s2 = iconset.appendingPathComponent("icon_\(size)x\(size)@2x.png").path
@@ -421,6 +429,80 @@ final class BuilderModel: ObservableObject {
         }
         try? fm.removeItem(at: outputIcns)
         return runSyncTool("/usr/bin/iconutil", ["-c", "icns", iconset.path, "-o", outputIcns.path])
+    }
+
+    private func renderMacOSSquirclePNG(from image: NSImage, canvasSize: Int) -> Data? {
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: canvasSize,
+            pixelsHigh: canvasSize,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else {
+            return nil
+        }
+
+        let size = CGFloat(canvasSize)
+        let iconExtent = size * (824.0 / 1024.0)
+        let origin = (size - iconExtent) / 2.0
+        let iconRect = NSRect(x: origin, y: origin, width: iconExtent, height: iconExtent)
+        let cornerRadius = iconExtent * 0.225
+
+        NSGraphicsContext.saveGraphicsState()
+        guard let nsCtx = NSGraphicsContext(bitmapImageRep: rep) else {
+            NSGraphicsContext.restoreGraphicsState()
+            return nil
+        }
+        NSGraphicsContext.current = nsCtx
+        let cg = nsCtx.cgContext
+        cg.interpolationQuality = .high
+
+        // Subtle macOS icon drop shadow
+        cg.saveGState()
+        cg.setShadow(
+            offset: CGSize(width: 0, height: -size * 0.012),
+            blur: size * 0.025,
+            color: NSColor.black.withAlphaComponent(0.32).cgColor
+        )
+        let shadowPath = NSBezierPath(roundedRect: iconRect, xRadius: cornerRadius, yRadius: cornerRadius)
+        NSColor.black.setFill()
+        shadowPath.fill()
+        cg.restoreGState()
+
+        // Clip artwork to the macOS squircle and aspect-fill
+        cg.saveGState()
+        let clipPath = NSBezierPath(roundedRect: iconRect, xRadius: cornerRadius, yRadius: cornerRadius)
+        clipPath.addClip()
+
+        let imgSize = image.size
+        if imgSize.width > 0 && imgSize.height > 0 {
+            let scale = max(iconRect.width / imgSize.width, iconRect.height / imgSize.height)
+            let drawW = imgSize.width * scale
+            let drawH = imgSize.height * scale
+            let drawRect = NSRect(
+                x: iconRect.midX - drawW / 2.0,
+                y: iconRect.midY - drawH / 2.0,
+                width: drawW,
+                height: drawH
+            )
+            image.draw(in: drawRect, from: .zero, operation: .sourceOver, fraction: 1.0)
+        }
+
+        // Subtle glass inner rim highlight matching macOS 27 squircle styling
+        let rimRect = iconRect.insetBy(dx: 1.0, dy: 1.0)
+        let rimPath = NSBezierPath(roundedRect: rimRect, xRadius: max(0, cornerRadius - 1.0), yRadius: max(0, cornerRadius - 1.0))
+        rimPath.lineWidth = max(1.5, size * 0.002)
+        NSColor.white.withAlphaComponent(0.22).setStroke()
+        rimPath.stroke()
+        cg.restoreGState()
+
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])
     }
 
     private func writeInitialConfig(snapshot: BuildSnapshot) {
