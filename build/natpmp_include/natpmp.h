@@ -1,1 +1,0 @@
-/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/libnatpmp-src/natpmp.h

@@ -19,7 +19,7 @@
 
 - **RECVX Builder (`MakeRecvxApp.command`):** Native Swift macOS app builder that checks dependencies, compiles the port without Xcode, bundles cover-art icons, strips binary size (`-Osize`, `strip -rSTx`), and packages **`Resident Evil Code - Veronica X.app`** in `/Applications` (with the ISO bundled inside by default so you can delete the original `.iso`).
 - **macOS display & input polish:** Retina-aware scaling, auto-hiding cursor, `F11` native fullscreen, original PS2 defaults for non-graphics enhancements, and OTS aim snap when Aim Assist is enabled.
-- **Graphics & cameras:** Widescreen support, up to `8×` internal resolution, anti-aliasing, MetalFX Spatial Upscaling & EDR HDR (with fixed `'RGhA'` `IOSurface` pixel format and clean OpenGL deprecation handling in `macos_metal.m`), Smoother Motion frame interpolation, optional HUD, PCSX2 HD texture packs, and three camera modes (Fixed, Over Shoulder, First Person).
+- **Graphics & cameras:** Widescreen support, up to `8×` internal resolution, anti-aliasing, MetalFX Spatial Upscaling & EDR HDR, Smoother Motion frame interpolation, optional HUD, PCSX2 HD texture packs, and three camera modes (Fixed, Over Shoulder, First Person).
 - **Randomizers & online co-op:** Quick knife, weapon shortcuts, door-skip options, built-in BioRand seed generator with spoiler log, enemy/cast randomizers, and two-player co-op over LAN or internet room codes.
 - **Asset imports:** Optional character, voice, and language imports from your own copies of *Resident Evil Outbreak File #2*, *Umbrella Chronicles*, *Darkside Chronicles*, and *Code: Veronica* (Dreamcast).
 
@@ -68,15 +68,10 @@ strip -rSTx build/pc/recvx
 
 ## Credits
 
-- Upstream [aikatore/recvx-enhanced-port](https://github.com/aikatore/recvx-enhanced-port) and [AshfordFamily/recvx-decomp](https://github.com/AshfordFamily/recvx-decomp).
+- **[aikatore/recvx-enhanced-port](https://github.com/aikatore/recvx-enhanced-port)** and **[AshfordFamily/recvx-decomp](https://github.com/AshfordFamily/recvx-decomp)**: Upstream enhanced PC port and decompilation.
+- **[camybiohazard/Project-Veronica](https://github.com/camybiohazard/Project-Veronica)**: Ported renderer optimizations, per-pixel lighting, rechargeable flashlight, screen-space shadows, wet surfaces, enhanced fog, ambient occlusion, bloom, colour grading, anisotropic filtering, Always Have Knife, Antarctic elevator door fix, and RetroAchievements integration.
 - **Libraries:** [SDL 3](https://github.com/libsdl-org/SDL), [Dear ImGui](https://github.com/ocornut/imgui), [miniupnpc and libnatpmp](https://github.com/miniupnp), [Monocypher](https://github.com/LoupVaillant/Monocypher), [zstd](https://github.com/facebook/zstd), [xxHash](https://github.com/Cyan4973/xxHash), and [bcdec](https://github.com/iOrange/bcdec) (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
-- Built with [Google Antigravity](https://antigravity.google) — macOS RECVX Builder, Retina/fullscreen/input polish, and ISO bundling on top of upstream `recvx-enhanced-port`, steered and playtested by hand.
-
-## Credits
-
-- **[camybiohazard/Project-Veronica](https://github.com/camybiohazard/Project-Veronica)**: Ported renderer optimizations (3-buffer vertex ring, VRR pacing), per-pixel lighting, rechargeable flashlight & screen-space shadows, surface materials & wet surfaces, enhanced fog & volumetric light glow, ambient occlusion, bloom, colour grading, anisotropic filtering, Always Have Knife, Antarctic elevator door fix, and official RetroAchievements integration.
-- **[aikatore/recvx-enhanced-port](https://github.com/aikatore/recvx-enhanced-port)**: Upstream enhanced PC port.
-- **[AshfordFamily/recvx-decomp](https://github.com/AshfordFamily/recvx-decomp)**: Decompilation.
+- Built with [Google Antigravity](https://antigravity.google) — macOS RECVX Builder, MetalFX/HDR bridge, Retina/fullscreen/input polish, and ISO bundling on top of upstream `recvx-enhanced-port`, steered and playtested by hand.
 
 ## License
 

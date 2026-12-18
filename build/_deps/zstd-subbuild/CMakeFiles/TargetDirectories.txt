@@ -1,3 +1,0 @@
-/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/CMakeFiles/zstd-populate.dir
-/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/CMakeFiles/edit_cache.dir
-/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/zstd-subbuild/CMakeFiles/rebuild_cache.dir

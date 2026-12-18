@@ -1,3 +1,0 @@
-/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/CMakeFiles/rcheevos-populate.dir
-/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/CMakeFiles/edit_cache.dir
-/Users/pascal/.gemini/antigravity/scratch/RECVX-macOS/build/_deps/rcheevos-subbuild/CMakeFiles/rebuild_cache.dir
